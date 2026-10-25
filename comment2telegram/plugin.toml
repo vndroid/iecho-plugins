@@ -1,0 +1,90 @@
+# Comment2Telegram (docs/PLUGINS.md): each new comment as a Telegram message, through a bot.
+id = "comment2telegram"
+name = "Comment2Telegram"
+version = "1.0.0"
+author = "iEcho"
+description = "通过 Telegram 机器人推送新评论"
+homepage = "https://core.telegram.org/bots/api"
+api = 1
+requires = ">=1.2.14"
+command = "comment2telegram"
+hooks = ["admin_banner", "validate_settings", "test_settings"]
+events = ["comment_submitted"]
+
+[[settings]]
+key = "bot_token"
+type = "secret"
+label = "机器人 Token"
+default = ""
+max_length = 100
+help = "向 [@BotFather](https://t.me/BotFather) 创建机器人后得到，形如 `123456789:AAH…`。"
+
+[[settings]]
+key = "chat_id"
+type = "text"
+label = "Chat ID"
+default = ""
+max_length = 100
+help = "接收消息的聊天：个人 id、群组 id（超级群组以 `-100` 开头），或公开频道的 `@用户名`。私聊要先给机器人发过一条消息；群组和频道要先把机器人加进去，频道里还要设为管理员。"
+
+[[settings]]
+key = "thread_id"
+type = "int"
+label = "话题 ID"
+default = 0
+min = 0
+max = 2147483647
+help = "开启了话题的群组中，消息发到哪个话题；0 表示发到默认位置。"
+
+[[settings]]
+key = "notify_approved"
+type = "bool"
+labels = ["不推送", "推送"]
+label = "推送：已通过的评论"
+default = true
+
+[[settings]]
+key = "notify_waiting"
+type = "bool"
+labels = ["不推送", "推送"]
+label = "推送：待审核的评论"
+default = true
+
+[[settings]]
+key = "notify_spam"
+type = "bool"
+labels = ["不推送", "推送"]
+label = "推送：垃圾评论"
+default = false
+
+[[settings]]
+key = "notify_self"
+type = "bool"
+labels = ["不推送", "推送"]
+label = "推送博主自己的评论"
+default = false
+help = "以文章作者账户登录发表的评论和回复。"
+
+[[settings]]
+key = "silent"
+type = "bool"
+labels = ["关闭", "开启"]
+label = "静默推送"
+default = false
+help = "开启后消息照常送达，但收到时不响铃。"
+
+[[settings]]
+key = "api_base"
+type = "text"
+label = "API 地址"
+default = "https://api.telegram.org"
+max_length = 200
+help = "Telegram Bot API 的地址；使用自建的 Bot API 服务器或反向代理时改为它的地址。"
+
+[[settings]]
+key = "proxy"
+type = "text"
+label = "代理"
+default = ""
+max_length = 200
+help = "访问 Telegram 使用的代理，如 `socks5://127.0.0.1:1080`、`http://proxy.example.com:8080`；留空则直接连接。"

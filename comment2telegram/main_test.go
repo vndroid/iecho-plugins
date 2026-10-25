@@ -1,0 +1,226 @@
+package main
+
+import (
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"iecho.local/plugins/sdk"
+)
+
+const testToken = "123456789:AAHabcdefghijklmnopqrstuvwxyz0123"
+
+// fakeTelegram answers like the Bot API: answers maps a method to the JSON it returns.
+type fakeTelegram struct {
+	mu      sync.Mutex
+	calls   []string
+	sent    []map[string]any
+	answers map[string]string
+	server  *httptest.Server
+}
+
+func setup(t *testing.T, changes map[string]any) (*fakeTelegram, http.Handler) {
+	t.Helper()
+	fake := &fakeTelegram{answers: map[string]string{
+		"getMe":       `{"ok":true,"result":{"id":1,"username":"iecho_bot"}}`,
+		"sendMessage": `{"ok":true,"result":{"message_id":7}}`,
+	}}
+	fake.server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		method := r.URL.Path[strings.LastIndexByte(r.URL.Path, '/')+1:]
+		var body map[string]any
+		raw, _ := io.ReadAll(r.Body)
+		_ = json.Unmarshal(raw, &body)
+		fake.mu.Lock()
+		defer fake.mu.Unlock()
+		fake.calls = append(fake.calls, r.URL.Path)
+		if method == "sendMessage" {
+			fake.sent = append(fake.sent, body)
+		}
+		_, _ = io.WriteString(w, fake.answers[method])
+	}))
+	t.Cleanup(fake.server.Close)
+	log = &sentLog{now: time.Now}
+	if err := log.open(t.TempDir()); err != nil {
+		t.Fatal(err)
+	}
+	values := map[string]any{
+		"bot_token": testToken, "chat_id": "-1001234567890", "thread_id": 0,
+		"notify_approved": true, "notify_waiting": true, "notify_spam": false, "notify_self": false,
+		"silent": false, "api_base": fake.server.URL + "/", "proxy": "",
+	}
+	for key, value := range changes {
+		values[key] = value
+	}
+	raw, _ := json.Marshal(values)
+	handler := sdk.Handler(plugin())
+	if code, body := do(handler, "PUT", "/config", string(raw)); code != http.StatusNoContent {
+		t.Fatalf("config: %d %s", code, body)
+	}
+	return fake, handler
+}
+
+func do(handler http.Handler, method, path, body string) (int, string) {
+	recorder := httptest.NewRecorder()
+	handler.ServeHTTP(recorder, httptest.NewRequest(method, path, strings.NewReader(body)))
+	return recorder.Code, strings.TrimSpace(recorder.Body.String())
+}
+
+func submitted(id int, status string, reply bool, changes map[string]any) string {
+	c := map[string]any{
+		"id": id, "kind": "comment", "status": status, "author": "Ann_(1)", "mail": "ann.b@example.com",
+		"body": "好文！*粗体* [链接](x) 1.5 - 2 = ?", "permalink": "https://blog.example.com/archives/7/#comment-1",
+		"by_target_author": false,
+	}
+	for key, value := range changes {
+		c[key] = value
+	}
+	event := map[string]any{"target": map[string]any{"title": "Hello (World)"}, "comment": c}
+	if reply {
+		event["parent"] = map[string]any{"author": "Bob"}
+	}
+	raw, _ := json.Marshal(event)
+	return string(raw)
+}
+
+func TestACommentIsSentAsMarkdownV2(t *testing.T) {
+	fake, handler := setup(t, nil)
+	code, body := do(handler, "POST", "/events/comment_submitted", submitted(1, "approved", false, nil))
+	if code != 200 || body != `{"status":"done"}` {
+		t.Fatalf("event: %d %s", code, body)
+	}
+	if len(fake.sent) != 1 {
+		t.Fatalf("sent: %v", fake.sent)
+	}
+	sent := fake.sent[0]
+	want := strings.Join([]string{
+		`*新评论* · [Hello \(World\)](https://blog.example.com/archives/7/#comment-1)`,
+		`*Username:* Ann\_\(1\)`,
+		`*E\-mail:* ann\.b@example\.com`,
+		`*Comment:* 好文！\*粗体\* \[链接\]\(x\) 1\.5 \- 2 \= ?`,
+	}, "\n")
+	if sent["text"] != want {
+		t.Fatalf("text:\n%s\nwant:\n%s", sent["text"], want)
+	}
+	if sent["parse_mode"] != "MarkdownV2" || sent["chat_id"] != "-1001234567890" || sent["disable_notification"] != false {
+		t.Fatalf("fields: %v", sent)
+	}
+	if _, threaded := sent["message_thread_id"]; threaded {
+		t.Fatal("no thread unless set")
+	}
+	if !strings.HasSuffix(fake.calls[0], "/bot"+testToken+"/sendMessage") {
+		t.Fatalf("path: %s", fake.calls[0])
+	}
+	// A retry of the same event sends nothing more.
+	do(handler, "POST", "/events/comment_submitted", submitted(1, "approved", false, nil))
+	if len(fake.sent) != 1 {
+		t.Fatal("a comment is sent once")
+	}
+}
+
+func TestRepliesStatusesAndSettingsShapeTheMessage(t *testing.T) {
+	fake, handler := setup(t, map[string]any{"thread_id": 42, "silent": true})
+	do(handler, "POST", "/events/comment_submitted", submitted(2, "waiting", true, map[string]any{"body": strings.Repeat("长", 3100)}))
+	text := fake.sent[0]["text"].(string)
+	if !strings.HasPrefix(text, "*新回复（待审核）*") || !strings.Contains(text, "\n*Reply to:* Bob\n") {
+		t.Fatalf("reply: %s", text)
+	}
+	if !strings.HasSuffix(text, strings.Repeat("长", 3000)+"…") {
+		t.Fatal("long comments are cut")
+	}
+	if fake.sent[0]["message_thread_id"] != float64(42) || fake.sent[0]["disable_notification"] != true {
+		t.Fatalf("thread and silence: %v", fake.sent[0])
+	}
+	for _, item := range []struct {
+		status  string
+		changes map[string]any
+		reason  string
+	}{
+		{"spam", nil, "该状态的评论不推送"},
+		{"approved", map[string]any{"kind": "pingback"}, "引用不推送"},
+		{"approved", map[string]any{"by_target_author": true}, "博主自己的评论不推送"},
+	} {
+		_, body := do(handler, "POST", "/events/comment_submitted", submitted(3, item.status, false, item.changes))
+		if !strings.Contains(body, item.reason) {
+			t.Fatalf("%s: %s", item.reason, body)
+		}
+	}
+	if len(fake.sent) != 1 {
+		t.Fatalf("skipped ones are not sent: %d", len(fake.sent))
+	}
+}
+
+func TestRefusalsFailForGoodAndOtherErrorsAreRetried(t *testing.T) {
+	fake, handler := setup(t, nil)
+	fake.answers["sendMessage"] = `{"ok":false,"error_code":403,"description":"Forbidden: bot was kicked from the supergroup chat"}`
+	code, body := do(handler, "POST", "/events/comment_submitted", submitted(4, "approved", false, nil))
+	if code != 422 || !strings.Contains(body, "bot was kicked") {
+		t.Fatalf("refused: %d %s", code, body)
+	}
+	fake.answers["sendMessage"] = `{"ok":false,"error_code":400,"description":"Bad Request: group chat was upgraded to a supergroup chat","parameters":{"migrate_to_chat_id":-1009876}}`
+	if _, body = do(handler, "POST", "/events/comment_submitted", submitted(4, "approved", false, nil)); !strings.Contains(body, "请把 Chat ID 改为 -1009876") {
+		t.Fatalf("migrated: %s", body)
+	}
+	fake.answers["sendMessage"] = `{"ok":false,"error_code":429,"description":"Too Many Requests","parameters":{"retry_after":17}}`
+	if code, body = do(handler, "POST", "/events/comment_submitted", submitted(4, "approved", false, nil)); code != 503 || !strings.Contains(body, "17 秒后") {
+		t.Fatalf("flood: %d %s", code, body)
+	}
+	fake.answers["sendMessage"] = "<html>Bad Gateway</html>"
+	if code, _ = do(handler, "POST", "/events/comment_submitted", submitted(4, "approved", false, nil)); code != 503 {
+		t.Fatalf("outage: %d", code)
+	}
+	// Unreachable: the token stays out of the error.
+	fake.server.Close()
+	_, body = do(handler, "POST", "/events/comment_submitted", submitted(4, "approved", false, nil))
+	if !strings.Contains(body, "无法连接 Telegram") || strings.Contains(body, testToken) {
+		t.Fatalf("unreachable: %s", body)
+	}
+}
+
+func TestSettingsAreCheckedAndTried(t *testing.T) {
+	fake, handler := setup(t, map[string]any{"bot_token": ""})
+	if _, body := do(handler, "POST", "/hooks/admin_banner", "{}"); !strings.Contains(body, "尚未配置") {
+		t.Fatalf("banner: %s", body)
+	}
+	if _, body := do(handler, "POST", "/events/comment_submitted", submitted(5, "approved", false, nil)); !strings.Contains(body, "skipped") {
+		t.Fatalf("unconfigured: %s", body)
+	}
+	form := func(changes string) string {
+		return `{"settings":{"bot_token":"` + testToken + `","chat_id":"@iecho_channel","thread_id":0,"api_base":"` +
+			fake.server.URL + `","proxy":""` + changes + `}}`
+	}
+	for changes, want := range map[string]string{
+		`,"bot_token":"nope"`:        "机器人 Token 的格式不对",
+		`,"chat_id":"chat"`:          "Chat ID 应为",
+		`,"chat_id":""`:              "还需要填写 Chat ID",
+		`,"api_base":"ftp://x"`:      "API 地址应为",
+		`,"proxy":"ftp://p:1"`:       "代理应为",
+		`,"proxy":"socks5://p:1080"`: "null",
+	} {
+		_, body := do(handler, "POST", "/hooks/validate_settings", form(changes))
+		if !strings.Contains(body, want) {
+			t.Fatalf("%s: %s, want %s", changes, body, want)
+		}
+	}
+	_, body := do(handler, "POST", "/hooks/test_settings", form(""))
+	if !strings.Contains(body, `"type":"success"`) || !strings.Contains(body, "@iecho_bot") || !strings.Contains(body, "@iecho_channel") {
+		t.Fatalf("test: %s", body)
+	}
+	last := fake.sent[len(fake.sent)-1]
+	if last["chat_id"] != "@iecho_channel" || last["disable_notification"] != true || !strings.HasPrefix(last["text"].(string), "*Comment2Telegram* 测试消息") {
+		t.Fatalf("test message: %v", last)
+	}
+	fake.answers["getMe"] = `{"ok":false,"error_code":401,"description":"Unauthorized"}`
+	if _, body = do(handler, "POST", "/hooks/test_settings", form("")); !strings.Contains(body, `"type":"error"`) || !strings.Contains(body, "Unauthorized") {
+		t.Fatalf("bad token: %s", body)
+	}
+	fake.answers["getMe"] = `{"ok":true,"result":{"username":"iecho_bot"}}`
+	fake.answers["sendMessage"] = `{"ok":false,"error_code":400,"description":"Bad Request: chat not found"}`
+	if _, body = do(handler, "POST", "/hooks/test_settings", form("")); !strings.Contains(body, "chat not found") {
+		t.Fatalf("bad chat: %s", body)
+	}
+}
