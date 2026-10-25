@@ -5,6 +5,7 @@
 //		sdk.Main(sdk.Plugin{
 //			Configure: func(raw json.RawMessage) error { ... },
 //			Hooks:     map[string]sdk.Hook{"admin_nav": nav},
+//			Events:    map[string]sdk.Event{"comment_submitted": notify},
 //		})
 //	}
 //
@@ -34,6 +35,25 @@ const APIVersion = 1
 // encoded as JSON, nil as null. An error answers 500 with its text.
 type Hook func(ctx context.Context, payload json.RawMessage) (any, error)
 
+// Event handles one event the backend delivers from its task queue. Returning nil marks it
+// done; Skip(reason) done without effect; Fail(reason) failed for good, for errors a retry
+// cannot fix. Any other error is retried after 1, 5 and 30 minutes, then marked failed, so a
+// handler that does several things should note what it finished and not do it again.
+type Event func(ctx context.Context, payload json.RawMessage) error
+
+type outcome struct {
+	skip    bool
+	message string
+}
+
+func (o outcome) Error() string { return o.message }
+
+// Skip ends an event without effect, such as an email nobody is to receive.
+func Skip(reason string) error { return outcome{skip: true, message: reason} }
+
+// Fail ends an event as failed without retrying, such as one an API refused.
+func Fail(reason string) error { return outcome{message: reason} }
+
 // Plugin is what a plugin supplies.
 type Plugin struct {
 	// Configure receives the settings, a JSON object keyed as in plugin.toml, before the first
@@ -41,6 +61,8 @@ type Plugin struct {
 	Configure func(settings json.RawMessage) error
 	// Hooks by name, the ones listed in plugin.toml.
 	Hooks map[string]Hook
+	// Events by name, the ones listed in plugin.toml.
+	Events map[string]Event
 }
 
 // Handler is the protocol over HTTP, for tests and for Serve.
@@ -83,6 +105,29 @@ func Handler(p Plugin) http.Handler {
 			return
 		}
 		writeJSON(w, http.StatusOK, result)
+	})
+	mux.HandleFunc("POST /events/{name}", func(w http.ResponseWriter, r *http.Request) {
+		event := p.Events[r.PathValue("name")]
+		if event == nil {
+			writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "没有这个事件"})
+			return
+		}
+		raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 1<<20))
+		if err != nil || !json.Valid(raw) {
+			writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "事件不是有效的 JSON"})
+			return
+		}
+		var result outcome
+		switch err := event(r.Context(), raw); {
+		case err == nil:
+			writeJSON(w, http.StatusOK, map[string]string{"status": "done"})
+		case errors.As(err, &result) && result.skip:
+			writeJSON(w, http.StatusOK, map[string]string{"status": "skipped", "message": result.message})
+		case errors.As(err, &result):
+			writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": result.message})
+		default:
+			writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": err.Error()})
+		}
 	})
 	return mux
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -68,5 +69,38 @@ func TestServeNeedsTheHostsSocket(t *testing.T) {
 	t.Setenv("IECHO_PLUGIN_SOCKET", "")
 	if err := Serve(Plugin{}); err == nil || !strings.Contains(err.Error(), "plugin host") {
 		t.Fatalf("got %v", err)
+	}
+}
+
+func TestEventsReportTheirOutcome(t *testing.T) {
+	handler := Handler(Plugin{Events: map[string]Event{
+		"comment_submitted": func(ctx context.Context, payload json.RawMessage) error {
+			switch string(payload) {
+			case `"skip"`:
+				return Skip("没有收件人")
+			case `"fail"`:
+				return fmt.Errorf("发送：%w", Fail("密钥无效"))
+			case `"retry"`:
+				return errors.New("暂时连不上")
+			}
+			return nil
+		},
+	}})
+	for payload, want := range map[string]string{
+		`"done"`:  `200 {"status":"done"}`,
+		`"skip"`:  `200 {"message":"没有收件人","status":"skipped"}`,
+		`"fail"`:  `422 {"error":"密钥无效"}`,
+		`"retry"`: `503 {"error":"暂时连不上"}`,
+	} {
+		recorder := httptest.NewRecorder()
+		handler.ServeHTTP(recorder, httptest.NewRequest("POST", "/events/comment_submitted", strings.NewReader(payload)))
+		if got := fmt.Sprint(recorder.Code, " ", strings.TrimSpace(recorder.Body.String())); got != want {
+			t.Fatalf("%s: %s, want %s", payload, got, want)
+		}
+	}
+	recorder := httptest.NewRecorder()
+	handler.ServeHTTP(recorder, httptest.NewRequest("POST", "/events/other", strings.NewReader("{}")))
+	if recorder.Code != 422 {
+		t.Fatalf("unknown event: %d", recorder.Code)
 	}
 }
