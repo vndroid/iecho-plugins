@@ -1,0 +1,310 @@
+package main
+
+import (
+	"encoding/base64"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"iecho.local/plugins/sdk"
+)
+
+// fakeMailGun records the emails it is given and answers with status.
+type fakeMailGun struct {
+	mu     sync.Mutex
+	sent   []url.Values
+	auth   []string
+	paths  []string
+	status int
+}
+
+func setup(t *testing.T, changes map[string]any) (*fakeMailGun, http.Handler) {
+	t.Helper()
+	fake := &fakeMailGun{status: 200}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/hitokoto" {
+			_, _ = io.WriteString(w, `{"hitokoto":"一句话","from":"某处"}`)
+			return
+		}
+		_ = r.ParseForm()
+		fake.mu.Lock()
+		defer fake.mu.Unlock()
+		fake.paths = append(fake.paths, r.Host+r.URL.Path)
+		fake.auth = append(fake.auth, r.Header.Get("Authorization"))
+		if fake.status != 200 {
+			w.WriteHeader(fake.status)
+			_, _ = io.WriteString(w, "Forbidden")
+			return
+		}
+		fake.sent = append(fake.sent, r.PostForm)
+		_, _ = io.WriteString(w, `{"message":"Queued. Thank you."}`)
+	}))
+	t.Cleanup(server.Close)
+	oldAPI, oldLine := api, hitokoto
+	api = []string{server.URL + "/us", server.URL + "/eu"}
+	hitokoto = server.URL + "/hitokoto"
+	t.Cleanup(func() { api, hitokoto = oldAPI, oldLine })
+	log = &sentLog{now: time.Now}
+	if err := log.open(t.TempDir()); err != nil {
+		t.Fatal(err)
+	}
+	values := map[string]any{
+		"key": "key-123", "region": 0, "domain": "mg.example.com",
+		"from_address": "no-reply@mg.example.com", "sender_name": "评论提醒", "owner_mail": "owner@example.com",
+		"notify_owner": true, "notify_guest": true, "notify_self": false,
+		"owner_approved": true, "owner_waiting": true, "owner_spam": false,
+		"title_owner": "[{site}]:《{title}》有新的评论", "title_guest": "[{site}]:您在《{title}》的评论有了回复",
+		"guest_interval": 600, "site_hourly": 200, "source_hourly": 20,
+	}
+	for key, value := range changes {
+		values[key] = value
+	}
+	raw, _ := json.Marshal(values)
+	handler := sdk.Handler(plugin())
+	if code, body := do(handler, "PUT", "/config", string(raw)); code != http.StatusNoContent {
+		t.Fatalf("config: %d %s", code, body)
+	}
+	return fake, handler
+}
+
+func do(handler http.Handler, method, path, body string) (int, string) {
+	recorder := httptest.NewRecorder()
+	handler.ServeHTTP(recorder, httptest.NewRequest(method, path, strings.NewReader(body)))
+	return recorder.Code, strings.TrimSpace(recorder.Body.String())
+}
+
+type parentComment = map[string]any
+
+// submitted is a comment_submitted event; parent may be nil.
+func submitted(id int, status, mail, body string, parent parentComment, changes map[string]any) string {
+	c := map[string]any{
+		"id": id, "kind": "comment", "status": status, "author": "Guest <i>", "mail": mail, "url": "",
+		"body": body, "ip": "203.0.113.5", "created_at": 1700000000,
+		"permalink":        "https://blog.example.com/archives/7/#comment-" + jsonNumber(id),
+		"by_target_author": false, "source": "ip:203.0.113.5",
+	}
+	for key, value := range changes {
+		c[key] = value
+	}
+	event := map[string]any{
+		"site": map[string]any{"title": "Test Site", "url": "https://blog.example.com/", "timezone": "Asia/Shanghai",
+			"admin_comments_url": "https://blog.example.com/admin/manage/comments/"},
+		"target":  map[string]any{"type": "post", "id": 7, "title": "Hello <World>", "url": "https://blog.example.com/archives/7/", "author_mail": "author@example.com"},
+		"comment": c,
+		"parent":  parent,
+	}
+	raw, _ := json.Marshal(event)
+	return string(raw)
+}
+
+func jsonNumber(n int) string {
+	raw, _ := json.Marshal(n)
+	return string(raw)
+}
+
+func TestSettingsAreCheckedWithoutContactingMailGun(t *testing.T) {
+	fake, handler := setup(t, map[string]any{"key": ""})
+	if _, body := do(handler, "POST", "/hooks/admin_banner", "{}"); !strings.Contains(body, "尚未配置") {
+		t.Fatalf("banner: %s", body)
+	}
+	check := func(changes string) string {
+		_, body := do(handler, "POST", "/hooks/validate_settings",
+			`{"settings":{"key":"k","domain":"mg.example.com","from_address":"no-reply@mg.example.com","owner_mail":"",`+changes+`"region":0}}`)
+		return body
+	}
+	for changes, want := range map[string]string{
+		`"from_address":"bad",`:        "请填写正确的发件人邮箱",
+		`"domain":"bad domain",`:       "请填写正确的邮件域名",
+		`"owner_mail":"x@",`:           "请填写正确的收件人邮箱",
+		`"from_address":"",`:           "域名和发件人邮箱",
+		`"domain":" mg.example.com ",`: "null",
+	} {
+		if got := check(changes); !strings.Contains(got, want) {
+			t.Fatalf("%s: %s, want %s", changes, got, want)
+		}
+	}
+	// Not configured: the event is skipped, nothing sent.
+	if _, body := do(handler, "POST", "/events/comment_submitted", submitted(1, "approved", "a@example.com", "Hi", nil, nil)); !strings.Contains(body, "skipped") {
+		t.Fatalf("unconfigured: %s", body)
+	}
+	if len(fake.sent) != 0 {
+		t.Fatal("nothing is sent before MailGun is set up")
+	}
+	_, handler = setup(t, nil)
+	if _, body := do(handler, "POST", "/hooks/admin_banner", "{}"); body != "null" {
+		t.Fatalf("configured banner: %s", body)
+	}
+}
+
+func TestOwnerAndVisitorEmailsAreRenderedAndSent(t *testing.T) {
+	fake, handler := setup(t, nil)
+	code, body := do(handler, "POST", "/events/comment_submitted",
+		submitted(10, "approved", "reader@example.com", "First <b>comment</b>\nline", nil, nil))
+	if code != 200 || body != `{"status":"done"}` {
+		t.Fatalf("owner: %d %s", code, body)
+	}
+	owner := fake.sent[0]
+	if owner.Get("to") != "owner@example.com" || owner.Get("from") != `"评论提醒" <no-reply@mg.example.com>` ||
+		owner.Get("subject") != "[Test Site]:《Hello <World>》有新的评论" {
+		t.Fatalf("owner headers: %v", owner)
+	}
+	for _, want := range []string{"First &lt;b&gt;comment&lt;/b&gt;<br>", "Hello &lt;World&gt;", "#comment-10",
+		"/admin/manage/comments/", "Guest &lt;i&gt;", "2023-11-15 06:13:20", "通过"} {
+		if !strings.Contains(owner.Get("html"), want) {
+			t.Fatalf("owner html lacks %q", want)
+		}
+	}
+	for _, field := range []string{"{site}", "{title}", "{author}", "{comment}", "{permaLink}", "{status}"} {
+		if strings.Contains(owner.Get("html"), field) {
+			t.Fatalf("owner html keeps %s", field)
+		}
+	}
+	parent := parentComment{"id": 10, "status": "approved", "author": "Reader", "mail": "reader@example.com", "url": "", "body": "First <b>comment"}
+	do(handler, "POST", "/events/comment_submitted", submitted(11, "approved", "other@example.com", "A reply {mail}", parent, nil))
+	if len(fake.sent) != 3 {
+		t.Fatalf("a reply goes to the owner and the visitor: %d", len(fake.sent))
+	}
+	guest := fake.sent[2]
+	if guest.Get("to") != "reader@example.com" || guest.Get("subject") != "[Test Site]:您在《Hello <World>》的评论有了回复" {
+		t.Fatalf("guest headers: %v", guest)
+	}
+	for _, want := range []string{"{mail}", "一句话", "A reply", "First &lt;b&gt;comment"} {
+		if !strings.Contains(guest.Get("html"), want) {
+			t.Fatalf("guest html lacks %q", want)
+		}
+	}
+	// Without an owner address the post's author is told.
+	fake, handler = setup(t, map[string]any{"owner_mail": ""})
+	do(handler, "POST", "/events/comment_submitted", submitted(12, "approved", "a@example.com", "Hi", nil, nil))
+	if to := fake.sent[len(fake.sent)-1].Get("to"); to != "author@example.com" {
+		t.Fatalf("author fallback: %s", to)
+	}
+}
+
+func TestWhoIsNotifiedFollowsStatusAndSelfReplies(t *testing.T) {
+	s := &settings{NotifyOwner: true, NotifyGuest: true, OwnerApproved: true, OwnerWaiting: true, OwnerMail: "owner@example.com"}
+	var e event
+	parent := `{"id":1,"status":"approved","mail":"reader@example.com"}`
+	decode := func(text string) *event {
+		e = event{}
+		_ = json.Unmarshal([]byte(text), &e)
+		return &e
+	}
+	kinds := func(ds []delivery) string {
+		var out []string
+		for _, d := range ds {
+			out = append(out, d.Kind+":"+d.To)
+		}
+		return strings.Join(out, ",")
+	}
+	for text, want := range map[string]string{
+		// A waiting reply tells the owner only; spam tells nobody by default.
+		`{"comment":{"status":"waiting","mail":"x@example.com"},"parent":` + parent + `}`: "owner:owner@example.com",
+		`{"comment":{"status":"spam","mail":"x@example.com"},"parent":` + parent + `}`:    "",
+		// Replying to oneself, and the author replying, stay quiet unless notify_self.
+		`{"comment":{"status":"approved","mail":"READER@example.com"},"parent":` + parent + `}`:                         "owner:owner@example.com",
+		`{"comment":{"status":"approved","mail":"x@example.com","by_target_author":true},"parent":` + parent + `}`:      "guest:reader@example.com",
+		`{"comment":{"status":"approved","mail":"x@example.com"},"parent":{"status":"waiting","mail":"r@example.com"}}`: "owner:owner@example.com",
+	} {
+		if got := kinds(recipients(s, decode(text))); got != want {
+			t.Fatalf("%s: %s, want %s", text, got, want)
+		}
+	}
+	s.NotifySelf = true
+	if got := kinds(recipients(s, decode(`{"comment":{"status":"approved","mail":"reader@example.com","by_target_author":true},"parent":`+parent+`}`))); got != "owner:owner@example.com,guest:reader@example.com" {
+		t.Fatalf("notify_self: %s", got)
+	}
+}
+
+func TestLimitsSkipEmailsAndARetrySendsOnlyWhatIsMissing(t *testing.T) {
+	fake, handler := setup(t, map[string]any{"notify_owner": false, "site_hourly": 2})
+	parent := parentComment{"id": 1, "status": "approved", "author": "R", "mail": "reader@example.com", "body": "x"}
+	do(handler, "POST", "/events/comment_submitted", submitted(2, "approved", "a@example.com", "one", parent, nil))
+	_, body := do(handler, "POST", "/events/comment_submitted", submitted(3, "approved", "b@example.com", "two", parent, nil))
+	if len(fake.sent) != 1 || !strings.Contains(body, "同一邮箱通知间隔内已发送过") {
+		t.Fatalf("interval: %d %s", len(fake.sent), body)
+	}
+	parent["mail"] = "second@example.com"
+	do(handler, "POST", "/events/comment_submitted", submitted(4, "approved", "c@example.com", "three", parent, nil))
+	parent["mail"] = "third@example.com"
+	_, body = do(handler, "POST", "/events/comment_submitted", submitted(5, "approved", "d@example.com", "four", parent, nil))
+	if len(fake.sent) != 2 || !strings.Contains(body, "全站每小时发信额度已用尽") {
+		t.Fatalf("site cap: %d %s", len(fake.sent), body)
+	}
+	// The same event again: already sent, so nothing more goes out.
+	parent["mail"] = "reader@example.com"
+	if _, body = do(handler, "POST", "/events/comment_submitted", submitted(2, "approved", "a@example.com", "one", parent, nil)); body != `{"status":"done"}` || len(fake.sent) != 2 {
+		t.Fatalf("retry: %s %d", body, len(fake.sent))
+	}
+	// The log survives a restart.
+	reopened := &sentLog{now: time.Now}
+	if err := reopened.open(strings.TrimSuffix(log.path, "/sent.json")); err != nil || !reopened.has("2:guest") {
+		t.Fatalf("reopened: %v", err)
+	}
+}
+
+func TestRefusalsFailForGoodAndOutagesAreRetried(t *testing.T) {
+	fake, handler := setup(t, map[string]any{"key": "  key-123\n", "region": 1})
+	fake.status = 503
+	if code, _ := do(handler, "POST", "/events/comment_submitted", submitted(1, "approved", "a@example.com", "x", nil, nil)); code != 503 {
+		t.Fatalf("outage: %d", code)
+	}
+	fake.status = 401
+	code, body := do(handler, "POST", "/events/comment_submitted", submitted(1, "approved", "a@example.com", "x", nil, nil))
+	if code != 422 || !strings.Contains(body, "MailGun 拒绝发送（HTTP 401）：Forbidden") {
+		t.Fatalf("refused: %d %s", code, body)
+	}
+	// Pasted whitespace is ignored and the EU region is used.
+	if want := "Basic " + base64.StdEncoding.EncodeToString([]byte("api:key-123")); fake.auth[0] != want {
+		t.Fatalf("auth: %s", fake.auth[0])
+	}
+	if !strings.HasSuffix(fake.paths[0], "/eu/mg.example.com/messages") {
+		t.Fatalf("path: %s", fake.paths[0])
+	}
+}
+
+func TestTheFormsSettingsAreTriedInTestMode(t *testing.T) {
+	fake, handler := setup(t, nil)
+	try := func(changes string) string {
+		_, body := do(handler, "POST", "/hooks/test_settings",
+			`{"settings":{"key":" key-9 ","region":1,"domain":"mg.example.com","from_address":"no-reply@mg.example.com","owner_mail":"",`+changes+`"sender_name":"x"}}`)
+		return body
+	}
+	if got := try(""); !strings.Contains(got, `"type":"success"`) || !strings.Contains(got, "测试模式，未投递") {
+		t.Fatalf("success: %s", got)
+	}
+	tried := fake.sent[0]
+	if tried.Get("o:testmode") != "yes" || tried.Get("to") != "no-reply@mg.example.com" {
+		t.Fatalf("try-out: %v", tried)
+	}
+	// The form's values, not the saved ones: its key, its region.
+	if want := "Basic " + base64.StdEncoding.EncodeToString([]byte("api:key-9")); fake.auth[0] != want || !strings.HasSuffix(fake.paths[0], "/eu/mg.example.com/messages") {
+		t.Fatalf("form values: %s %s", fake.auth[0], fake.paths[0])
+	}
+	if got := try(`"key":"",`); !strings.Contains(got, "请先填写 MailGun 密钥") {
+		t.Fatalf("unconfigured: %s", got)
+	}
+	if got := try(`"from_address":"bad",`); !strings.Contains(got, "请填写正确的发件人邮箱") {
+		t.Fatalf("format: %s", got)
+	}
+	fake.status = 401
+	if got := try(""); !strings.Contains(got, `"type":"error"`) || !strings.Contains(got, "MailGun 拒绝了测试邮件（HTTP 401）：Forbidden") {
+		t.Fatalf("refused: %s", got)
+	}
+	fake.status = 503
+	if got := try(""); !strings.Contains(got, "MailGun 暂时不可用（HTTP 503）") {
+		t.Fatalf("outage: %s", got)
+	}
+	// Ordinary emails are never sent in test mode.
+	fake.status = 200
+	do(handler, "POST", "/events/comment_submitted", submitted(1, "approved", "a@example.com", "x", nil, nil))
+	if last := fake.sent[len(fake.sent)-1]; last.Has("o:testmode") {
+		t.Fatalf("real email in test mode: %v", last)
+	}
+}

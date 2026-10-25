@@ -1,0 +1,145 @@
+# Comment2MailGun as a plugin (docs/PLUGINS.md): emails about new comments through MailGun.
+id = "comment2mailgun"
+name = "Comment2MailGun"
+version = "1.0.0"
+author = "Vex"
+description = "通过 MailGun 发送新评论与回复的邮件提醒"
+homepage = "https://github.com/vndroid/Comment2MailGun"
+api = 1
+requires = ">=1.2.14"
+command = "comment2mailgun"
+hooks = ["admin_banner", "validate_settings", "test_settings"]
+events = ["comment_submitted"]
+
+[[settings]]
+key = "key"
+# Shown in full like the original's text field, so an administrator can check it.
+type = "text"
+label = "MailGun API 密钥"
+default = ""
+max_length = 128
+help = "在 [MailGun](https://mailgun.com/) 申请的密钥，可在[个人页](https://app.mailgun.com/app/account/security/api_keys)中查看；账户密钥或该域名的发信密钥均可。"
+
+[[settings]]
+key = "region"
+type = "radio"
+label = "账户区域"
+default = 0
+choices = ["美国区", "欧洲区"]
+help = "MailGun 账户所在区域：美国区使用 `api.mailgun.net`（原版默认），欧洲区使用 `api.eu.mailgun.net`。"
+
+[[settings]]
+key = "domain"
+type = "text"
+label = "MailGun 域名"
+default = ""
+max_length = 253
+help = "发信使用的邮件域名，例如 mg.example.com。"
+
+[[settings]]
+key = "from_address"
+type = "text"
+label = "发件人邮箱"
+default = ""
+max_length = 150
+help = "例如 no-reply@mg.example.com。"
+
+[[settings]]
+key = "sender_name"
+type = "text"
+label = "发件人显示名"
+default = "评论提醒"
+max_length = 60
+
+[[settings]]
+key = "owner_mail"
+type = "text"
+label = "收件人邮箱"
+default = ""
+max_length = 150
+help = "博主接收提醒的邮箱，留空则使用文章作者账户的邮箱。"
+
+[[settings]]
+key = "notify_owner"
+type = "bool"
+labels = ["关闭", "开启"]
+label = "有评论及回复时，发邮件通知博主"
+default = true
+
+[[settings]]
+key = "notify_guest"
+type = "bool"
+labels = ["关闭", "开启"]
+label = "评论被回复时，发邮件通知评论者"
+default = true
+
+[[settings]]
+key = "notify_self"
+type = "bool"
+labels = ["关闭", "开启"]
+label = "自己回复自己的评论时也发邮件通知"
+default = false
+help = "同时针对博主和访客。"
+
+[[settings]]
+key = "owner_approved"
+type = "bool"
+labels = ["不提醒", "提醒"]
+label = "提醒博主：已通过的评论"
+default = true
+
+[[settings]]
+key = "owner_waiting"
+type = "bool"
+labels = ["不提醒", "提醒"]
+label = "提醒博主：待审核的评论"
+default = true
+
+[[settings]]
+key = "owner_spam"
+type = "bool"
+labels = ["不提醒", "提醒"]
+label = "提醒博主：垃圾评论"
+default = false
+help = "以上三项只针对博主；访客只会收到已通过评论的回复提醒。"
+
+[[settings]]
+key = "title_owner"
+type = "text"
+label = "博主接收邮件标题"
+default = "[{site}]:《{title}》有新的评论"
+max_length = 150
+
+[[settings]]
+key = "title_guest"
+type = "text"
+label = "访客接收邮件标题"
+default = "[{site}]:您在《{title}》的评论有了回复"
+max_length = 150
+
+[[settings]]
+key = "guest_interval"
+type = "int"
+label = "同一邮箱通知间隔（秒）"
+default = 600
+min = 0
+max = 86400
+help = "同一邮箱在该时间内最多收到一封回复通知，0 表示不限。访客邮箱未经验证，这能防止有人冒用邮箱借本站刷邮件。"
+
+[[settings]]
+key = "site_hourly"
+type = "int"
+label = "全站每小时发信上限"
+default = 200
+min = 0
+max = 100000
+help = "包含博主通知与访客通知，0 表示不限。"
+
+[[settings]]
+key = "source_hourly"
+type = "int"
+label = "单个来源每小时访客通知上限"
+default = 20
+min = 0
+max = 100000
+help = "同一 IP（登录用户按账号）每小时最多触发多少封访客回复通知，0 表示不限。"

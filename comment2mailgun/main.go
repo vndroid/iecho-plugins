@@ -1,0 +1,307 @@
+// Comment2MailGun emails the site owner about new comments and visitors about replies to
+// theirs, through MailGun. Ported from the Typecho Comment2MailGun plugin (1.4.0) with its two
+// HTML templates, by way of the iEcho feature it replaces.
+//
+// Each new comment arrives as a comment_submitted event from the backend's task queue, which
+// retries it while MailGun or this program cannot be reached. The original's optional limits
+// are always on: one reply email per address per interval, a site-wide hourly cap and an
+// hourly cap per sender, counted from the emails MailGun accepted (sent.go).
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/mail"
+	"net/url"
+	"regexp"
+	"strings"
+	"sync/atomic"
+	"time"
+	_ "time/tzdata" // the site's time zone, in an image without zone files
+
+	"iecho.local/plugins/sdk"
+)
+
+type settings struct {
+	Key           string `json:"key"`
+	Region        int    `json:"region"`
+	Domain        string `json:"domain"`
+	FromAddress   string `json:"from_address"`
+	SenderName    string `json:"sender_name"`
+	OwnerMail     string `json:"owner_mail"`
+	NotifyOwner   bool   `json:"notify_owner"`
+	NotifyGuest   bool   `json:"notify_guest"`
+	NotifySelf    bool   `json:"notify_self"`
+	OwnerApproved bool   `json:"owner_approved"`
+	OwnerWaiting  bool   `json:"owner_waiting"`
+	OwnerSpam     bool   `json:"owner_spam"`
+	TitleOwner    string `json:"title_owner"`
+	TitleGuest    string `json:"title_guest"`
+	GuestInterval int    `json:"guest_interval"`
+	SiteHourly    int    `json:"site_hourly"`
+	SourceHourly  int    `json:"source_hourly"`
+}
+
+var (
+	current atomic.Pointer[settings]
+	domain  = regexp.MustCompile(`(?i)^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$`)
+	plain   = regexp.MustCompile(`^[^@\s<>()",;:\\\[\]]+@[^@\s<>()",;:\\\[\]]+\.[^@\s<>()",;:\\\[\]]+$`)
+)
+
+// read decodes settings, with pasted whitespace removed: a stray space or newline breaks the key.
+func read(raw json.RawMessage) (*settings, error) {
+	var s settings
+	if err := json.Unmarshal(raw, &s); err != nil {
+		return nil, err
+	}
+	for _, field := range []*string{&s.Key, &s.Domain, &s.FromAddress, &s.OwnerMail, &s.SenderName} {
+		*field = strings.TrimSpace(*field)
+	}
+	return &s, nil
+}
+
+func configure(raw json.RawMessage) error {
+	s, err := read(raw)
+	if err != nil {
+		return err
+	}
+	current.Store(s)
+	return nil
+}
+
+func validMail(value string) bool {
+	if len(value) > 254 || !plain.MatchString(value) {
+		return false
+	}
+	address, err := mail.ParseAddress(value)
+	return err == nil && address.Address == value && domain.MatchString(value[strings.LastIndexByte(value, '@')+1:])
+}
+
+func (s *settings) configured() bool {
+	return s != nil && s.Key != "" && domain.MatchString(s.Domain) && validMail(s.FromAddress)
+}
+
+// check is the original form's rules: formats only, saving never contacts MailGun. A wrong
+// key shows up when the first email fails.
+func check(s *settings) string {
+	for _, field := range []struct{ value, label string }{
+		{s.FromAddress, "发件人邮箱"}, {s.OwnerMail, "收件人邮箱"},
+	} {
+		if field.value != "" && !validMail(field.value) {
+			return "请填写正确的" + field.label
+		}
+	}
+	if s.Domain != "" && !domain.MatchString(s.Domain) {
+		return "请填写正确的邮件域名，例如 mg.example.com"
+	}
+	if s.Key != "" && (s.Domain == "" || s.FromAddress == "") {
+		return "填写密钥后，还需要填写 MailGun 域名和发件人邮箱"
+	}
+	return ""
+}
+
+func validateSettings(ctx context.Context, payload json.RawMessage) (any, error) {
+	var request struct {
+		Settings json.RawMessage `json:"settings"`
+	}
+	if err := json.Unmarshal(payload, &request); err != nil {
+		return nil, err
+	}
+	s, err := read(request.Settings)
+	if err != nil {
+		return nil, err
+	}
+	if message := check(s); message != "" {
+		return map[string]string{"error": message}, nil
+	}
+	return nil, nil
+}
+
+// testSettings tries the settings in the form, unsaved: a message in MailGun's test mode
+// (o:testmode), which MailGun takes as usual but does not deliver, to the owner's address or,
+// without one, the sender's.
+func testSettings(ctx context.Context, payload json.RawMessage) (any, error) {
+	var request struct {
+		Settings json.RawMessage `json:"settings"`
+	}
+	if err := json.Unmarshal(payload, &request); err != nil {
+		return nil, err
+	}
+	s, err := read(request.Settings)
+	if err != nil {
+		return nil, err
+	}
+	result := func(kind, text string) map[string]string { return map[string]string{"type": kind, "text": text} }
+	if message := check(s); message != "" {
+		return result("error", message), nil
+	}
+	if !s.configured() {
+		return result("error", "请先填写 MailGun 密钥、域名和发件人邮箱"), nil
+	}
+	to := s.OwnerMail
+	if to == "" {
+		to = s.FromAddress
+	}
+	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+	status, text, err := post(ctx, s, url.Values{
+		"from":       {s.FromAddress},
+		"to":         {to},
+		"subject":    {"Comment2MailGun 测试"},
+		"text":       {"MailGun 测试模式下发送，不会投递。"},
+		"o:testmode": {"yes"},
+	})
+	switch {
+	case err != nil:
+		return result("error", "测试失败，"+err.Error()), nil
+	case status >= 200 && status < 300:
+		return result("success", "MailGun 测试通过：密钥、域名和账户区域可用（测试模式，未投递）"), nil
+	case refused(status):
+		return result("error", fmt.Sprintf("MailGun 拒绝了测试邮件（HTTP %d）：%s，请检查密钥、域名和账户区域", status, text)), nil
+	default:
+		return result("error", fmt.Sprintf("MailGun 暂时不可用（HTTP %d）：%s", status, text)), nil
+	}
+}
+
+// adminBanner asks for the MailGun settings; failed emails the backend reports itself.
+func adminBanner(ctx context.Context, payload json.RawMessage) (any, error) {
+	if current.Load().configured() {
+		return nil, nil
+	}
+	return map[string]string{
+		"type":   "warning",
+		"text":   "Comment2MailGun 尚未配置 MailGun 密钥、域名和发件人，评论提醒不会发送",
+		"action": "前往设置",
+	}, nil
+}
+
+// event is comment_submitted as the backend sends it (docs/PLUGINS.md).
+type event struct {
+	Site struct {
+		Title            string `json:"title"`
+		URL              string `json:"url"`
+		Timezone         string `json:"timezone"`
+		AdminCommentsURL string `json:"admin_comments_url"`
+	} `json:"site"`
+	Target struct {
+		Title      string `json:"title"`
+		AuthorMail string `json:"author_mail"`
+	} `json:"target"`
+	Comment struct {
+		comment
+		Kind           string `json:"kind"`
+		IP             string `json:"ip"`
+		CreatedAt      int64  `json:"created_at"`
+		Permalink      string `json:"permalink"`
+		ByTargetAuthor bool   `json:"by_target_author"`
+		Source         string `json:"source"`
+	} `json:"comment"`
+	Parent *comment `json:"parent"`
+}
+
+type comment struct {
+	ID     int64  `json:"id"`
+	Status string `json:"status"`
+	Author string `json:"author"`
+	Mail   string `json:"mail"`
+	Body   string `json:"body"`
+}
+
+// An email to send: to the owner, or to the visitor replied to.
+type delivery struct {
+	Kind   string
+	To     string
+	Source string
+}
+
+func sameMail(first, second string) bool {
+	first, second = strings.TrimSpace(first), strings.TrimSpace(second)
+	return first != "" && second != "" && strings.EqualFold(first, second)
+}
+
+// recipients is the original's rules: who hears about this comment.
+func recipients(s *settings, e *event) []delivery {
+	c := e.Comment
+	var out []delivery
+	wanted := map[string]bool{"approved": s.OwnerApproved, "waiting": s.OwnerWaiting, "spam": s.OwnerSpam}
+	if s.NotifyOwner && wanted[c.Status] {
+		owner := s.OwnerMail
+		if owner == "" {
+			owner = e.Target.AuthorMail
+		}
+		// Only an account signed in as the author counts as the owner: a visitor typing the
+		// owner's address must not silence the owner's notification.
+		if validMail(owner) && (!c.ByTargetAuthor || s.NotifySelf) {
+			out = append(out, delivery{Kind: "owner", To: owner})
+		}
+	}
+	// Waiting or spam comments carry addresses nobody has looked at.
+	if p := e.Parent; s.NotifyGuest && p != nil && c.Status == "approved" && p.Status == "approved" &&
+		validMail(p.Mail) && (!sameMail(c.Mail, p.Mail) || s.NotifySelf) {
+		out = append(out, delivery{Kind: "guest", To: p.Mail, Source: c.Source})
+	}
+	return out
+}
+
+// commentSubmitted sends what is due and not yet sent: a retry skips the emails that went out.
+func commentSubmitted(ctx context.Context, payload json.RawMessage) error {
+	s := current.Load()
+	if !s.configured() {
+		return sdk.Skip("未配置 MailGun")
+	}
+	var e event
+	if err := json.Unmarshal(payload, &e); err != nil {
+		return sdk.Fail("事件格式无效：" + err.Error())
+	}
+	if e.Comment.Kind != "comment" {
+		return sdk.Skip("引用不发送提醒")
+	}
+	due := recipients(s, &e)
+	if len(due) == 0 {
+		return sdk.Skip("没有需要通知的人")
+	}
+	var skipped []string
+	sent := 0
+	for _, d := range due {
+		key := fmt.Sprintf("%d:%s", e.Comment.ID, d.Kind)
+		if log.has(key) {
+			continue
+		}
+		if reason := log.limited(s, d); reason != "" {
+			skipped = append(skipped, reason)
+			continue
+		}
+		if err := send(ctx, s, &e, d); err != nil {
+			return err
+		}
+		if err := log.add(entry{Key: key, Kind: d.Kind, To: d.To, Source: d.Source}); err != nil {
+			sdk.Logger().Warn("could not record a sent email", "error", err)
+		}
+		sent++
+	}
+	if sent == 0 && len(skipped) > 0 {
+		return sdk.Skip(strings.Join(skipped, "；"))
+	}
+	return nil
+}
+
+func plugin() sdk.Plugin {
+	return sdk.Plugin{
+		Configure: configure,
+		Hooks: map[string]sdk.Hook{
+			"admin_banner":      adminBanner,
+			"validate_settings": validateSettings,
+			"test_settings":     testSettings,
+		},
+		Events: map[string]sdk.Event{"comment_submitted": commentSubmitted},
+	}
+}
+
+func main() {
+	if err := log.open(sdk.DataDir()); err != nil && !errors.Is(err, errNoDir) {
+		sdk.Logger().Warn("sent emails are not remembered across restarts", "error", err)
+	}
+	sdk.Main(plugin())
+}
