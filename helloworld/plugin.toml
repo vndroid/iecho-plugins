@@ -1,0 +1,20 @@
+# The description of a plugin package (docs/PLUGINS.md). The package is this file and the
+# program it names; unpacked into the plugin directory, it appears under 控制台 → 插件.
+id = "helloworld"
+name = "HelloWorld"
+version = "1.0.0"
+author = "iEcho"
+description = "在后台顶栏显示一句话，也是插件开发的模板"
+homepage = "https://typecho.org"
+api = 1
+requires = ">=1.2.14"
+command = "helloworld"
+hooks = ["admin_nav"]
+
+[[settings]]
+key = "word"
+type = "text"
+label = "说点什么"
+default = "Hello World"
+# The top bar holds at most 60 characters per label.
+max_length = 60
