@@ -104,3 +104,35 @@ func TestEventsReportTheirOutcome(t *testing.T) {
 		t.Fatalf("unknown event: %d", recorder.Code)
 	}
 }
+
+func TestEventEnvelopeAndIdentity(t *testing.T) {
+	var received EventInfo
+	handler := Handler(Plugin{Events: map[string]Event{"event": func(ctx context.Context, _ json.RawMessage) error {
+		var ok bool
+		received, ok = EventMetadata(ctx)
+		if !ok {
+			t.Fatal("missing metadata")
+		}
+		key, err := DeliveryKey(ctx)
+		if err != nil || key != "site-one:42" {
+			t.Fatal(key, err)
+		}
+		return nil
+	}}})
+	request := httptest.NewRequest("POST", "/events/event", strings.NewReader(`{}`))
+	request.Header.Set("X-IEcho-Event-Id", "42")
+	request.Header.Set("X-IEcho-Site-Id", "site-one")
+	request.Header.Set("X-IEcho-Event-Version", "1")
+	request.Header.Set("X-IEcho-Event-Time", "1700000000")
+	response := httptest.NewRecorder()
+	handler.ServeHTTP(response, request)
+	if response.Code != 200 || received.OccurredAt != 1700000000 || received.Version != 1 {
+		t.Fatal(response.Code, received)
+	}
+	request.Header.Set("X-IEcho-Event-Version", "2")
+	response = httptest.NewRecorder()
+	handler.ServeHTTP(response, request)
+	if response.Code != 422 {
+		t.Fatal(response.Code)
+	}
+}

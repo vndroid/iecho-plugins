@@ -17,6 +17,7 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 	_ "time/tzdata" // the site's time zone, in an image without zone files
@@ -246,7 +247,14 @@ func recipients(s *settings, e *event) []delivery {
 }
 
 // commentSubmitted sends what is due and not yet sent: a retry skips the emails that went out.
+var deliveryMu sync.Mutex
+
 func commentSubmitted(ctx context.Context, payload json.RawMessage) error {
+	deliveryMu.Lock()
+	defer deliveryMu.Unlock()
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	s := current.Load()
 	if !s.configured() {
 		return sdk.Skip("未配置 MailGun")
@@ -262,10 +270,14 @@ func commentSubmitted(ctx context.Context, payload json.RawMessage) error {
 	if len(due) == 0 {
 		return sdk.Skip("没有需要通知的人")
 	}
+	identity, err := sdk.DeliveryKey(ctx)
+	if err != nil {
+		return sdk.Fail(err.Error())
+	}
 	var skipped []string
 	sent := 0
 	for _, d := range due {
-		key := fmt.Sprintf("%d:%s", e.Comment.ID, d.Kind)
+		key := identity + ":" + d.Kind + ":" + d.To
 		if log.has(key) {
 			continue
 		}

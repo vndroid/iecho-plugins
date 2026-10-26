@@ -75,7 +75,20 @@ func setup(t *testing.T, changes map[string]any) (*fakeMailGun, http.Handler) {
 
 func do(handler http.Handler, method, path, body string) (int, string) {
 	recorder := httptest.NewRecorder()
-	handler.ServeHTTP(recorder, httptest.NewRequest(method, path, strings.NewReader(body)))
+	request := httptest.NewRequest(method, path, strings.NewReader(body))
+	if strings.HasPrefix(path, "/events/") {
+		var event struct {
+			Comment struct {
+				ID json.Number `json:"id"`
+			} `json:"comment"`
+		}
+		_ = json.Unmarshal([]byte(body), &event)
+		request.Header.Set("X-IEcho-Event-Id", string(event.Comment.ID))
+		request.Header.Set("X-IEcho-Site-Id", "test-site")
+		request.Header.Set("X-IEcho-Event-Version", "1")
+		request.Header.Set("X-IEcho-Event-Time", "1700000000")
+	}
+	handler.ServeHTTP(recorder, request)
 	return recorder.Code, strings.TrimSpace(recorder.Body.String())
 }
 
@@ -244,7 +257,7 @@ func TestLimitsSkipEmailsAndARetrySendsOnlyWhatIsMissing(t *testing.T) {
 	}
 	// The log survives a restart.
 	reopened := &sentLog{now: time.Now}
-	if err := reopened.open(strings.TrimSuffix(log.path, "/sent.json")); err != nil || !reopened.has("2:guest") {
+	if err := reopened.open(strings.TrimSuffix(log.path, "/sent.json")); err != nil || !reopened.has("test-site:2:guest:reader@example.com") {
 		t.Fatalf("reopened: %v", err)
 	}
 }
@@ -306,5 +319,35 @@ func TestTheFormsSettingsAreTriedInTestMode(t *testing.T) {
 	do(handler, "POST", "/events/comment_submitted", submitted(1, "approved", "a@example.com", "x", nil, nil))
 	if last := fake.sent[len(fake.sent)-1]; last.Has("o:testmode") {
 		t.Fatalf("real email in test mode: %v", last)
+	}
+}
+
+func TestDeliveryIdentityIsIndependentOfCommentAndSite(t *testing.T) {
+	fake, handler := setup(t, map[string]any{"notify_guest": false})
+	send := func(id, site string) {
+		request := httptest.NewRequest("POST", "/events/comment_submitted", strings.NewReader(submitted(123, "approved", "a@example.com", "Same comment", nil, nil)))
+		request.Header.Set("X-IEcho-Event-Id", id)
+		request.Header.Set("X-IEcho-Site-Id", site)
+		request.Header.Set("X-IEcho-Event-Version", "1")
+		request.Header.Set("X-IEcho-Event-Time", "1700000000")
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, request)
+		if response.Code != 200 {
+			t.Errorf("%d: %s", response.Code, response.Body.String())
+		}
+	}
+	var workers sync.WaitGroup
+	for range 4 {
+		workers.Add(1)
+		go func() { defer workers.Done(); send("91", "site-one") }()
+	}
+	workers.Wait()
+	if len(fake.sent) != 1 {
+		t.Fatalf("duplicate concurrent delivery: %d", len(fake.sent))
+	}
+	send("92", "site-one")
+	send("91", "site-two")
+	if len(fake.sent) != 3 {
+		t.Fatalf("distinct event/site suppressed: %d", len(fake.sent))
 	}
 }

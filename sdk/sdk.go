@@ -24,6 +24,8 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"regexp"
+	"strconv"
 	"syscall"
 	"time"
 )
@@ -40,6 +42,48 @@ type Hook func(ctx context.Context, payload json.RawMessage) (any, error)
 // cannot fix. Any other error is retried after 1, 5 and 30 minutes, then marked failed, so a
 // handler that does several things should note what it finished and not do it again.
 type Event func(ctx context.Context, payload json.RawMessage) error
+
+// EventInfo identifies a delivery, unchanged on retries. Each plugin owns its receipts.
+type EventInfo struct {
+	ID         string
+	Version    int
+	OccurredAt int64
+	SiteID     string
+}
+
+type eventContextKey struct{}
+
+// EventMetadata returns the envelope forwarded by the host, without changing the JSON body.
+func EventMetadata(ctx context.Context) (EventInfo, bool) {
+	value, ok := ctx.Value(eventContextKey{}).(EventInfo)
+	return value, ok
+}
+
+// DeliveryKey is scoped to a persistent site identity. Keep receipts in each plugin's data.
+func DeliveryKey(ctx context.Context) (string, error) {
+	info, ok := EventMetadata(ctx)
+	if !ok {
+		return "", errors.New("缺少事件元数据")
+	}
+	return info.SiteID + ":" + info.ID, nil
+}
+
+var siteIDPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{1,128}$`)
+
+func eventInfo(header http.Header) (EventInfo, bool, error) {
+	info := EventInfo{ID: header.Get("X-IEcho-Event-Id"), SiteID: header.Get("X-IEcho-Site-Id")}
+	version, timestamp := header.Get("X-IEcho-Event-Version"), header.Get("X-IEcho-Event-Time")
+	if info.ID == "" && info.SiteID == "" && version == "" && timestamp == "" {
+		return info, false, nil
+	}
+	id, idErr := strconv.ParseUint(info.ID, 10, 64)
+	at, timeErr := strconv.ParseInt(timestamp, 10, 64)
+	if idErr != nil || id == 0 || version != "1" || timeErr != nil || at < 0 || !siteIDPattern.MatchString(info.SiteID) {
+		return info, false, errors.New("事件元数据无效或版本不支持")
+	}
+	info.Version, info.OccurredAt = 1, at
+	return info, true, nil
+}
 
 type outcome struct {
 	skip    bool
@@ -116,6 +160,14 @@ func Handler(p Plugin) http.Handler {
 		if err != nil || !json.Valid(raw) {
 			writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "事件不是有效的 JSON"})
 			return
+		}
+		info, present, err := eventInfo(r.Header)
+		if err != nil {
+			writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": err.Error()})
+			return
+		}
+		if present {
+			r = r.WithContext(context.WithValue(r.Context(), eventContextKey{}, info))
 		}
 		var result outcome
 		switch err := event(r.Context(), raw); {

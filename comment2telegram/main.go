@@ -19,6 +19,7 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"sync"
 	"sync/atomic"
 
 	"iecho.local/plugins/sdk"
@@ -194,7 +195,14 @@ func wanted(s *settings, e *event) string {
 	return ""
 }
 
+var deliveryMu sync.Mutex
+
 func commentSubmitted(ctx context.Context, payload json.RawMessage) error {
+	deliveryMu.Lock()
+	defer deliveryMu.Unlock()
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	s := current.Load()
 	if !s.configured() {
 		return sdk.Skip("未配置机器人 Token 和 Chat ID")
@@ -206,7 +214,10 @@ func commentSubmitted(ctx context.Context, payload json.RawMessage) error {
 	if reason := wanted(s, &e); reason != "" {
 		return sdk.Skip(reason)
 	}
-	key := fmt.Sprint(e.Comment.ID)
+	key, err := sdk.DeliveryKey(ctx)
+	if err != nil {
+		return sdk.Fail(err.Error())
+	}
 	if log.has(key) {
 		return nil
 	}
