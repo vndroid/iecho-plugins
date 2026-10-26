@@ -9,9 +9,9 @@ import (
 	"time"
 )
 
-// The emails MailGun accepted in the last day, in the plugin's data directory: the limits count
+// The emails MailGun accepted in the last seven days, in the plugin's data directory: the limits count
 // them, and a retried event skips the ones already sent. The feature counted its task records.
-const keep = 24 * time.Hour
+const keep = 7 * 24 * time.Hour
 
 var errNoDir = errors.New("no data directory")
 

@@ -9,9 +9,9 @@ import (
 	"time"
 )
 
-// The comments sent in the last day, in the plugin's data directory, so a retried event does
+// The comments sent in the last seven days, in the plugin's data directory, so a retried event does
 // not send its comment twice.
-const keep = 24 * time.Hour
+const keep = 7 * 24 * time.Hour
 
 var errNoDir = errors.New("no data directory")
 
