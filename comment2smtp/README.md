@@ -1,6 +1,6 @@
 # Comment2SMTP
 
-通过 SMTP 发送评论与回复提醒。插件版本 1.0.0，作者 [Pain](https://github.com/vndroid)，适用于 iEcho 1.2.17 及以上。
+通过 SMTP 发送评论与回复提醒。插件版本 0.1.0，作者 [Pain](https://github.com/vndroid)，适用于 iEcho 1.2.17 及以上。
 
 这是基于 iEcho 评论事件协议的新插件，借鉴 WordPress SMTP 通知用途；不是加载 WordPress/PHP 插件。
 通知规则、HTML 模板及限流实现沿用本仓库 Comment2MailGun，发信传输改为 SMTP，不需要 MailGun 账户。
@@ -11,7 +11,7 @@
 ```sh
 plugins/build.sh comment2smtp
 # amd64 示例；arm64 使用对应架构的包。
-docker compose exec -T plugins iecho-plugin install < plugins/dist/comment2smtp-1.0.0-linux-amd64.tar.gz
+docker compose exec -T plugins iecho-plugin install < plugins/dist/comment2smtp-0.1.0-linux-amd64.tar.gz
 ```
 
 安装后出现在“控制台 → 插件”，默认禁用。启用后填写服务器、端口、认证、发件人；插件没有内置任何邮箱凭据。
