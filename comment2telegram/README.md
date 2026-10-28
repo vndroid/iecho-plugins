@@ -9,7 +9,7 @@ E-mail: 评论者邮箱
 Comment: 评论内容
 ```
 
-- 插件 id：`comment2telegram`，版本 1.0.0
+- 插件 id：`comment2telegram`，版本 1.0.1
 - 使用 Telegram 的 [Bot API](https://core.telegram.org/bots/api)（`sendMessage`），不是登录用户账号的 MTProto 接口
 
 ## 准备
@@ -49,7 +49,7 @@ Comment: 评论内容
 
 ```bash
 plugins/build.sh comment2telegram
-docker compose exec -T plugins iecho-plugin install < plugins/dist/comment2telegram-1.0.0-linux-amd64.tar.gz
+docker compose exec -T plugins iecho-plugin install < plugins/dist/comment2telegram-1.0.1-linux-amd64.tar.gz
 ```
 
 协议、部署方法见 `docs/PLUGINS.md`。
