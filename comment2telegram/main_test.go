@@ -224,7 +224,7 @@ func TestSettingsAreCheckedAndTried(t *testing.T) {
 		t.Fatalf("test: %s", body)
 	}
 	last := fake.sent[len(fake.sent)-1]
-	if last["chat_id"] != "@iecho_channel" || last["disable_notification"] != true || !strings.HasPrefix(last["text"].(string), "*Comment2Telegram* 测试消息") {
+	if last["chat_id"] != "@iecho_channel" || last["disable_notification"] != true || !strings.HasPrefix(last["text"].(string), "*新评论* · [测试文章]") {
 		t.Fatalf("test message: %v", last)
 	}
 	fake.answers["getMe"] = `{"ok":false,"error_code":401,"description":"Unauthorized"}`
@@ -235,6 +235,38 @@ func TestSettingsAreCheckedAndTried(t *testing.T) {
 	fake.answers["sendMessage"] = `{"ok":false,"error_code":400,"description":"Bad Request: chat not found"}`
 	if _, body = do(handler, "POST", "/hooks/test_settings", form("")); !strings.Contains(body, "chat not found") {
 		t.Fatalf("bad chat: %s", body)
+	}
+}
+
+func TestSettingsPreviewMatchesACommentAndUsesUnsavedDestination(t *testing.T) {
+	fake, handler := setup(t, nil)
+	form, _ := json.Marshal(map[string]any{"settings": map[string]any{
+		"bot_token": testToken, "chat_id": "@preview_channel", "thread_id": 42,
+		"api_base": fake.server.URL, "proxy": "",
+	}})
+	if _, body := do(handler, "POST", "/hooks/test_settings", string(form)); !strings.Contains(body, `"type":"success"`) {
+		t.Fatal(body)
+	}
+	preview := fake.sent[0]
+	if preview["chat_id"] != "@preview_channel" || preview["message_thread_id"] != float64(42) || preview["disable_notification"] != true || preview["parse_mode"] != "MarkdownV2" {
+		t.Fatalf("preview did not use unsaved destination and silent Markdown: %v", preview)
+	}
+	for _, text := range []string{"*Username:* 测试用户", `*E\-mail:* test@example\.com`, "*Comment:* 这是一条测试评论，用于预览评论提醒模板。", "https://example.com/archives/test.html#comment-1"} {
+		if !strings.Contains(preview["text"].(string), text) {
+			t.Fatalf("missing sample field %s: %v", text, preview)
+		}
+	}
+	// The same data delivered as a real comment must produce exactly the same body.
+	sample := `{"target":{"title":"测试文章"},"comment":{"id":1,"kind":"comment","status":"approved","author":"测试用户","mail":"test@example.com","body":"这是一条测试评论，用于预览评论提醒模板。","permalink":"https://example.com/archives/test.html#comment-1"}}`
+	if _, body := do(handler, "POST", "/events/comment_submitted", sample); !strings.Contains(body, `"status":"done"`) {
+		t.Fatal(body)
+	}
+	actual := fake.sent[1]
+	if actual["text"] != preview["text"] {
+		t.Fatalf("preview differs from comment: %v vs %v", preview, actual)
+	}
+	if actual["chat_id"] != "-1001234567890" || actual["disable_notification"] != false {
+		t.Fatalf("testing changed saved settings: %v", actual)
 	}
 }
 

@@ -142,8 +142,17 @@ func testSettings(ctx context.Context, payload json.RawMessage) (any, error) {
 	if err != nil {
 		return result("error", "测试失败："+err.Error()), nil
 	}
-	text := "*Comment2Telegram* " + escape("测试消息：配置可用，新评论会发到这里。")
-	if err := sendMessage(ctx, s, text, true); err != nil {
+	// Use the real comment renderer so the preview always follows the notification template.
+	var preview event
+	preview.Target.Title = "测试文章"
+	preview.Comment.ID = 1
+	preview.Comment.Kind = "comment"
+	preview.Comment.Status = "approved"
+	preview.Comment.Author = "测试用户"
+	preview.Comment.Mail = "test@example.com"
+	preview.Comment.Body = "这是一条测试评论，用于预览评论提醒模板。"
+	preview.Comment.Permalink = "https://example.com/archives/test.html#comment-1"
+	if err := sendMessage(ctx, s, message(&preview), true); err != nil {
 		return result("error", fmt.Sprintf("机器人 @%s 无法向 %s 发消息：%s", bot, s.ChatID, err.Error())), nil
 	}
 	return result("success", fmt.Sprintf("Telegram 测试通过：机器人 @%s 已向 %s 发送一条测试消息", bot, s.ChatID)), nil
