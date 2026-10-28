@@ -1,0 +1,169 @@
+# SMTP notifications using the existing comment event protocol.
+id = "comment2smtp"
+name = "Comment2SMTP"
+version = "1.0.0"
+author = "Pain"
+description = "通过 SMTP 发送新评论与回复的邮件提醒"
+homepage = "https://github.com/vndroid"
+api = 1
+requires = ">=1.2.17"
+command = "comment2smtp"
+hooks = ["admin_banner", "validate_settings", "test_settings"]
+events = ["comment_submitted"]
+
+[[settings]]
+key = "host"
+type = "text"
+label = "SMTP 服务器"
+default = ""
+max_length = 253
+help = "只填写主机名或 IP，例如 smtp.example.com；不含协议、端口或路径。内网服务器也需提供受信任且名称匹配的 TLS 证书。"
+
+[[settings]]
+key = "port"
+type = "int"
+label = "SMTP 端口"
+default = 587
+min = 1
+max = 65535
+help = "STARTTLS 通常使用 587；隐式 TLS 通常使用 465。切换连接方式时请同时检查端口。"
+
+[[settings]]
+key = "security"
+type = "radio"
+label = "连接方式"
+default = 0
+choices = ["STARTTLS", "隐式 TLS"]
+help = "两种方式均要求 TLS 1.2 或以上，并校验服务器证书；不降级为明文连接。"
+
+[[settings]]
+key = "authenticate"
+type = "bool"
+label = "SMTP 认证"
+labels = ["关闭", "开启"]
+default = true
+help = "默认开启。只有服务器明确允许无需认证的 TLS 中继时才关闭；关闭不会清除已保存的密码。"
+
+[[settings]]
+key = "username"
+type = "text"
+label = "SMTP 用户名"
+default = ""
+max_length = 254
+help = "通常为完整邮箱。支持 PLAIN 和 LOGIN 认证；无需认证的服务器请关闭 SMTP 认证。"
+
+[[settings]]
+key = "password"
+type = "secret"
+label = "SMTP 密码或授权码"
+default = ""
+max_length = 512
+help = "部分邮箱需要专用授权码。已保存的值不会回显；留空保存时保留原值，不会删除密码首尾空格。测试配置只检查连接、TLS、认证，不实际发送邮件。"
+
+[[settings]]
+key = "from_address"
+type = "text"
+label = "发件人邮箱"
+default = ""
+max_length = 150
+help = "例如 no-reply@mg.example.com。"
+
+[[settings]]
+key = "sender_name"
+type = "text"
+label = "发件人显示名"
+default = "评论提醒"
+max_length = 60
+
+[[settings]]
+key = "owner_mail"
+type = "text"
+label = "收件人邮箱"
+default = ""
+max_length = 150
+help = "博主接收提醒的邮箱，留空则使用文章作者账户的邮箱。"
+
+[[settings]]
+key = "notify_owner"
+type = "bool"
+labels = ["关闭", "开启"]
+label = "有评论及回复时，发邮件通知博主"
+default = true
+
+[[settings]]
+key = "notify_guest"
+type = "bool"
+labels = ["关闭", "开启"]
+label = "评论被回复时，发邮件通知评论者"
+default = true
+
+[[settings]]
+key = "notify_self"
+type = "bool"
+labels = ["关闭", "开启"]
+label = "自己回复自己的评论时也发邮件通知"
+default = false
+help = "同时针对博主和访客。"
+
+[[settings]]
+key = "owner_approved"
+type = "bool"
+labels = ["不提醒", "提醒"]
+label = "提醒博主：已通过的评论"
+default = true
+
+[[settings]]
+key = "owner_waiting"
+type = "bool"
+labels = ["不提醒", "提醒"]
+label = "提醒博主：待审核的评论"
+default = true
+
+[[settings]]
+key = "owner_spam"
+type = "bool"
+labels = ["不提醒", "提醒"]
+label = "提醒博主：垃圾评论"
+default = false
+help = "以上三项只针对博主；访客只会收到已通过评论的回复提醒。"
+
+[[settings]]
+key = "title_owner"
+type = "text"
+label = "博主接收邮件标题"
+default = "[{site}]:《{title}》有新的评论"
+max_length = 150
+
+[[settings]]
+key = "title_guest"
+type = "text"
+label = "访客接收邮件标题"
+default = "[{site}]:您在《{title}》的评论有了回复"
+max_length = 150
+
+[[settings]]
+key = "guest_interval"
+type = "int"
+label = "同一邮箱通知间隔（秒）"
+default = 600
+min = 0
+max = 86400
+help = "同一邮箱在该时间内最多收到一封回复通知，0 表示不限。访客邮箱未经验证，这能防止有人冒用邮箱借本站刷邮件。"
+
+[[settings]]
+key = "site_hourly"
+type = "int"
+label = "全站每小时发信上限"
+default = 200
+min = 0
+max = 100000
+help = "包含博主通知与访客通知，0 表示不限。"
+
+[[settings]]
+key = "source_hourly"
+type = "int"
+label = "单个来源每小时访客通知上限"
+default = 20
+min = 0
+max = 100000
+help = "同一 IP（登录用户按账号）每小时最多触发多少封访客回复通知，0 表示不限。"
