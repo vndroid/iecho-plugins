@@ -2,7 +2,7 @@
 
 通过 MailGun 发送评论提醒：新评论通知博主，评论被回复时通知评论者。
 
-- 插件 id：`comment2mailgun`，版本 1.0.0，作者 Vex
+- 插件 id：`comment2mailgun`，版本 1.0.1，作者 [Pain](https://github.com/vndroid)
 - 原版：<https://github.com/vndroid/Comment2MailGun>
 - 1.2.14 起由内置功能改为插件，设置与启用状态在升级时自动转到插件，安装插件包后照常工作
 
@@ -37,7 +37,7 @@
 
 ```bash
 plugins/build.sh comment2mailgun
-docker compose exec -T plugins iecho-plugin install < plugins/dist/comment2mailgun-1.0.0-linux-amd64.tar.gz
+docker compose exec -T plugins iecho-plugin install < plugins/dist/comment2mailgun-1.0.1-linux-amd64.tar.gz
 ```
 
 协议、部署方法见 `docs/PLUGINS.md`。

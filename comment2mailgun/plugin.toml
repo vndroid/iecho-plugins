@@ -1,7 +1,7 @@
 # Comment2MailGun as a plugin (docs/PLUGINS.md): emails about new comments through MailGun.
 id = "comment2mailgun"
 name = "Comment2MailGun"
-version = "1.0.0"
+version = "1.0.1"
 author = "Pain"
 description = "通过 MailGun 发送新评论与回复的邮件提醒"
 homepage = "https://github.com/vndroid"
