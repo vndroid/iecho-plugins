@@ -2,9 +2,9 @@
 id = "comment2mailgun"
 name = "Comment2MailGun"
 version = "1.0.0"
-author = "Vex"
+author = "Pain"
 description = "通过 MailGun 发送新评论与回复的邮件提醒"
-homepage = "https://github.com/vndroid/Comment2MailGun"
+homepage = "https://github.com/vndroid"
 api = 1
 requires = ">=1.2.14"
 command = "comment2mailgun"

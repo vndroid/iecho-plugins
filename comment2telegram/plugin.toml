@@ -2,9 +2,9 @@
 id = "comment2telegram"
 name = "Comment2Telegram"
 version = "1.0.0"
-author = "iEcho"
+author = "Pain"
 description = "通过 Telegram 机器人推送新评论"
-homepage = "https://core.telegram.org/bots/api"
+homepage = "https://github.com/vndroid"
 api = 1
 requires = ">=1.2.14"
 command = "comment2telegram"
