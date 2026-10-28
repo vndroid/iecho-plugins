@@ -2,7 +2,7 @@
 # program it names; unpacked into the plugin directory, it appears under 控制台 → 插件.
 id = "helloworld"
 name = "HelloWorld"
-version = "1.0.0"
+version = "1.0.1"
 author = "Pain"
 description = "在后台顶栏显示一句话，也是插件开发的模板"
 homepage = "https://github.com/vndroid"

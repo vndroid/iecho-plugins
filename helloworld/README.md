@@ -8,5 +8,5 @@ Typecho 自带的 HelloWorld 插件。
 
 ```bash
 plugins/build.sh helloworld
-docker compose exec -T plugins iecho-plugin install < plugins/dist/helloworld-1.0.0-linux-amd64.tar.gz
+docker compose exec -T plugins iecho-plugin install < plugins/dist/helloworld-1.0.1-linux-amd64.tar.gz
 ```
