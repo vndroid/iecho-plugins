@@ -79,7 +79,7 @@ jobs:
             exit 1
           fi
           echo "version=$GO" >> "$GITHUB_OUTPUT"
-      - uses: actions/setup-go@v6
+      - uses: actions/setup-go@v7
         with:
           go-version: ${{ steps.go.outputs.version }}
           check-latest: true
