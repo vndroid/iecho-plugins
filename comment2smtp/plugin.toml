@@ -3,7 +3,7 @@ id = "comment2smtp"
 name = "Comment2SMTP"
 version = "0.1.0"
 author = "Pain"
-description = "通过 SMTP 发送新评论与回复的邮件提醒"
+description = "邮件通知插件，用 SMTP 发送评论与回复提醒"
 homepage = "https://github.com/vndroid"
 api = 1
 requires = ">=1.2.17"
