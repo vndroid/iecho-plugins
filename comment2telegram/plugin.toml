@@ -3,7 +3,7 @@ id = "comment2telegram"
 name = "Comment2Telegram"
 version = "1.0.1"
 author = "Pain"
-description = "通过 Telegram 机器人推送新评论"
+description = "消息通知插件，用 Telegram 机器人推送新评论"
 homepage = "https://github.com/vndroid"
 api = 1
 requires = ">=1.2.14"

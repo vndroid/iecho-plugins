@@ -1,6 +1,6 @@
 # Comment2Telegram
 
-通过 Telegram 机器人推送新评论，消息为 MarkdownV2 格式：
+消息通知插件，通过 Telegram 机器人推送新评论，消息为 MarkdownV2 格式：
 
 ```
 新评论 · 文章标题（链接到这条评论）
