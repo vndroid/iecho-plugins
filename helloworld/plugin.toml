@@ -4,7 +4,7 @@ id = "helloworld"
 name = "HelloWorld"
 version = "1.0.1"
 author = "Pain"
-description = "在后台顶栏显示一句话，也是插件开发的模板"
+description = "示例插件，在后台顶栏显示一句话，可作开发模板"
 homepage = "https://github.com/vndroid"
 api = 1
 requires = ">=1.2.14"
