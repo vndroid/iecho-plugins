@@ -1,10 +1,31 @@
-# HelloWorld
+# HelloWorld Plugin
 
-Example plugin that displays a message in the admin header bar. The content is determined by the "Say something" setting, defaults to "Hello World", and is hidden when left empty. Corresponds to Typecho's built-in HelloWorld plugin.
+A reference plugin implementation that renders a customizable greeting in the administration top navigation bar.
 
-It also serves as a template for plugin development: `plugin.toml` describes the plugin, `main.go` uses `plugins/sdk` to handle configuration (`Configure`) and respond to the `admin_nav` hook, and `main_test.go` tests hook results. See `docs/PLUGINS.md` for protocols and packaging methods.
+The greeting content is controlled by the "Say something" setting (defaults to "Hello World") and is hidden when left blank. Corresponds directly to Typecho's built-in HelloWorld plugin.
+
+- **Plugin ID**: `helloworld` (Version 1.0.1)
+- **Author**: [Pain](https://github.com/vndroid)
+
+---
+
+## Developer Reference
+
+HelloWorld serves as the canonical starter template for developing standalone iEcho plugins:
+- `plugin.toml`: Declares plugin metadata, settings schemas, and capabilities.
+- `main.go`: Imports `plugins/sdk` to handle settings lifecycle hooks (`Configure`) and responds to the `admin_nav` extension point.
+- `main_test.go`: Implements automated unit tests validating hook responses.
+
+See `docs/PLUGINS.md` for IPC protocols, SDK APIs, and packaging conventions.
+
+---
+
+## Build & Installation
 
 ```bash
+# Compile binary package
 plugins/build.sh helloworld
+
+# Install into running plugins container
 docker compose exec -T plugins iecho-plugin install < plugins/dist/helloworld-1.0.1-linux-amd64.tar.gz
 ```

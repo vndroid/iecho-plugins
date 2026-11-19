@@ -1,47 +1,48 @@
-# Comment2Telegram
+# Comment2Telegram: Telegram Notifications
 
-Notification plugin that pushes new comments via Telegram bot in MarkdownV2 format:
+Pushes real-time comment and reply notifications to Telegram individuals, groups, or channels formatted in clean MarkdownV2:
 
 ```
-New Comment · Post Title (links to this comment)
+New Comment · Post Title (links to comment)
 Username: Commenter Nickname
 E-mail: Commenter Email
 Comment: Comment Content
 ```
 
-- Plugin id: `comment2telegram`, version 1.0.1
-- Uses Telegram's [Bot API](https://core.telegram.org/bots/api) (`sendMessage`), not the MTProto API for logged-in user accounts
+- **Plugin ID**: `comment2telegram` (Version 1.0.1)
+- **Author**: [Pain](https://github.com/vndroid)
+- **Engine**: Official Telegram [Bot API](https://core.telegram.org/bots/api) (`sendMessage`)
 
-## Setup
+---
 
-1. Find [@BotFather](https://t.me/BotFather) in Telegram, send `/newbot` to create a bot, and obtain the Token;
-2. Decide where messages should be sent, and fill in the Chat ID:
-   - To yourself: Send a message to the bot first, then query your own ID using `https://api.telegram.org/bot<Token>/getUpdates`;
-   - To a group: Add the bot to the group; group IDs are negative numbers, and supergroups start with `-100`;
-   - To a channel: Set the bot as a channel administrator; public channels can directly use `@channel_username`;
-3. Enable in "Console → Plugins", configure settings, and click "Test Configuration".
+## 1. Telegram Bot Setup
 
-## Notes
+1. **Create Bot**: Message [@BotFather](https://t.me/BotFather) on Telegram and send `/newbot` to generate your Bot Token.
+2. **Determine Target Chat ID**:
+   - **Private Chat**: Send `/start` to your bot, then query `https://api.telegram.org/bot<Token>/getUpdates` to locate your numeric user ID.
+   - **Groups & Supergroups**: Add the bot to your group (supergroup IDs begin with `-100`).
+   - **Channels**: Add the bot as an administrator with posting permissions (public channels can use `@channel_username`).
+3. **Verify Setup**: Enable the plugin under **Console → Plugins**, input your credentials, and click "Test Configuration".
 
-When a new comment (public comment, XML-RPC new comment, or admin reply) is submitted, the backend stores the `comment_submitted` event along with the comment into the background task queue, and then delegates it to the plugin for delivery. Visitors do not have to wait, and retries occur automatically when Telegram or the plugin service is temporarily unavailable. The plugin records sent deliveries (`/plugins/.data/comment2telegram/sent.json`, retained for at least 7 days) and skips already recorded deliveries during retries.
-If a failure occurs after successful dispatch but before deduplication records are written to disk, messages might still be resent; exactly-once delivery is not guaranteed.
+---
 
-- **Which comments are pushed**: Controlled by three switches: "Approved / Pending / Spam", defaulting to the first two; trackbacks and pingbacks are not pushed; comments posted by logged-in post authors are not pushed by default, but can be enabled. Replies include an additional `Reply to:` line, and pending/unapproved comments indicate status in the title. Comment content exceeding 3000 characters is truncated.
-- **Test Configuration**: Uses unsaved values from the form. First checks the Token using `getMe`, then quietly sends a test message to the Chat ID.
-  The test message reuses the production comment notification template, populated with "Test Article", test user, `test@example.com`, and sample comment content; the link is `https://example.com/archives/test.html#comment-1`, making it easy to preview the message appearance. Does not create real comments or modify saved settings.
-  When a topic ID is specified, the preview is also sent to that topic. Saving settings only validates formatting and does not connect to Telegram.
-- **Topics**: For groups with topics enabled, fill in the topic ID to send messages to that topic.
-- **Silent push**: Messages are delivered normally without sound alerts upon receipt.
-- **Network**: When the server cannot access `api.telegram.org`, configure a proxy (`socks5://`, `http://`, `https://`), or change the "API URL" to a self-hosted Bot API server or reverse proxy.
-- **Error handling**: Incorrect token, chat not found, bot removed, or missing post permissions (Telegram returns 400, 401, 403, 404) are immediately marked as failures and will not retry; reasons are displayed in the admin banner. When a group is upgraded to a supergroup, a prompt suggests switching to the new Chat ID. Rate limits (429) and temporary Telegram downtime retry according to background task rules.
+## 2. Notification Pipeline & Features
 
-Commenter nicknames, emails, and content are sent to Telegram; please only route to chats you control.
+- **Asynchronous Task Queue**: When a comment is committed, the backend enqueues a `comment_submitted` event, offloading delivery to the plugin daemon without adding latency to visitor submissions.
+- **Delivery Scopes**: Controlled via "Approved / Pending / Spam" status switches. Unapproved comments display a pending status tag in the message header.
+- **Thread & Topic Support**: Fully compatible with forum topics in Telegram supergroups via the optional **Topic ID** setting.
+- **Silent Delivery**: Supports a "Silent Push" toggle to deliver notifications without sound alerts.
+- **Proxy Support**: When `api.telegram.org` is restricted by network firewalls, configure an outbound SOCKS5 or HTTP/HTTPS proxy, or specify a custom Bot API endpoint.
+- **Deduplication**: Delivery receipts are recorded under `/plugins/.data/comment2telegram/sent.json` (retained for 7 days), preventing duplicate dispatches on retry.
 
-## Installation
+---
+
+## 3. Build & Installation
 
 ```bash
+# Compile plugin package
 plugins/build.sh comment2telegram
+
+# Install into running plugins container
 docker compose exec -T plugins iecho-plugin install < plugins/dist/comment2telegram-1.0.1-linux-amd64.tar.gz
 ```
-
-See `docs/PLUGINS.md` for protocols and deployment instructions.
