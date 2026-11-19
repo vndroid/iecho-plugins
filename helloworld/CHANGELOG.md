@@ -1,13 +1,13 @@
 # Changelog
 
-## 未发布
+## Unreleased
 
-* （改进）后台“插件”列表里的描述改为先概括、再写细节，并缩短到常见桌面宽度下完整显示：示例插件，在后台顶栏显示一句话，可作开发模板；
+* (Improvement) Changed the description in the admin "Plugins" list to summarize first, followed by details, shortened to fit typical desktop viewport widths: Example plugin displaying a greeting in the admin top navigation, serving as a development template;
 
 ## v1.0.1 - *2026-10-29*
 
-* （说明）作者统一为 Pain，作者链接指向 GitHub 主页；
+* (Note) Standardized author to Pain, with author link pointing to GitHub profile;
 
 ## v1.0.0 - *2026-10-27*
 
-* （新增）首个独立发布的版本：在后台顶栏显示一句话，内容由设置项“说点什么”决定，默认“Hello World”，清空后不显示；对应 Typecho 自带的 HelloWorld 插件，也是插件开发的模板；
+* (New) First standalone release: displays a greeting in the admin top navigation determined by the "Say something" setting, defaults to "Hello World", hidden when cleared; corresponds to Typecho's built-in HelloWorld plugin and serves as a plugin development template;

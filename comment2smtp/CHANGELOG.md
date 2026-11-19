@@ -1,11 +1,11 @@
 # Changelog
 
-## 未发布
+## Unreleased
 
-* （改进）后台“插件”列表里的描述改为先概括、再写细节，并缩短到常见桌面宽度下完整显示：邮件通知插件，用 SMTP 发送评论与回复提醒；
+* (Improvement) Changed the description in the admin "Plugins" list to summarize first, followed by details, shortened to fit typical desktop viewport widths: Email notification plugin sending comment and reply alerts via SMTP;
 
 ## v0.1.0 - *2026-10-29*
 
-* （新增）通过 SMTP 独立发送新评论与回复通知，支持 STARTTLS、隐式 TLS、PLAIN/LOGIN 认证和中文 MIME 邮件；
-* （新增）配置测试只检查 TLS 连接与认证，不发送邮件；密码使用不回显的 secret 字段；
-* （改进）沿用评论状态与收件人筛选、通知限流和逐收件人持久去重，临时错误重试，明确拒绝报告失败；
+* (New) Independently send new comment and reply notifications via SMTP, supporting STARTTLS, implicit TLS, PLAIN/LOGIN authentication, and MIME-encoded emails;
+* (New) Configuration test verifies TLS connection and authentication without sending emails; passwords use masked secret fields;
+* (Improvement) Retained comment status and recipient filtering, notification rate limiting, and per-recipient persistent deduplication, with retries on transient errors and failure reporting on explicit rejections;

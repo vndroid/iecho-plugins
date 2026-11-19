@@ -1,10 +1,8 @@
 # HelloWorld
 
-示例插件，在后台顶栏显示一句话，内容由设置项“说点什么”决定，默认“Hello World”，清空后不显示。对应
-Typecho 自带的 HelloWorld 插件。
+Example plugin that displays a message in the admin header bar. The content is determined by the "Say something" setting, defaults to "Hello World", and is hidden when left empty. Corresponds to Typecho's built-in HelloWorld plugin.
 
-它也是插件开发的模板：`plugin.toml` 描述插件，`main.go` 用 `plugins/sdk` 处理设置（`Configure`）并
-回答 `admin_nav` 钩子，`main_test.go` 测试钩子的结果。协议和打包方法见 `docs/PLUGINS.md`。
+It also serves as a template for plugin development: `plugin.toml` describes the plugin, `main.go` uses `plugins/sdk` to handle configuration (`Configure`) and respond to the `admin_nav` hook, and `main_test.go` tests hook results. See `docs/PLUGINS.md` for protocols and packaging methods.
 
 ```bash
 plugins/build.sh helloworld

@@ -1,14 +1,14 @@
 # Changelog
 
-## 未发布
+## Unreleased
 
-* （改进）后台“插件”列表里的描述改为先概括、再写细节，并缩短到常见桌面宽度下完整显示：邮件通知插件，用 MailGun 发送评论与回复提醒；
+* (Improvement) Changed the description in the admin "Plugins" list to summarize first, followed by details, shortened to fit typical desktop viewport widths: Email notification plugin sending comment and reply alerts via MailGun;
 
 ## v1.0.1 - *2026-10-29*
 
-* （说明）作者统一为 Pain，作者链接指向 GitHub 主页；
+* (Note) Standardized author to Pain, with author link pointing to GitHub profile;
 
 ## v1.0.0 - *2026-10-27*
 
-* （新增）首个独立发布的版本：通过 MailGun 发送评论提醒，新评论通知博主，评论被回复时通知评论者；沿用原版的博主与访客两套 HTML 模板，按评论状态开关决定提醒范围，发信失败自动重试且不重发，并限制同一邮箱的回复通知间隔、全站与同一来源每小时的发信数量；
-* （说明）iEcho 1.2.14 起由内置功能改为插件，设置与启用状态在升级时自动转到插件，安装插件包后照常工作；
+* (New) First standalone release: sends comment notifications via MailGun, alerting the author of new comments and commenters of replies; retains original author and visitor HTML templates, controls alert scope via comment status toggles, automatically retries on delivery failures without duplicate dispatches, and throttles reply notification intervals for the same email address as well as hourly sending volumes site-wide and per source;
+* (Note) Converted from a built-in feature to a standalone plugin starting in iEcho 1.2.14; configuration and active state migrate automatically upon upgrade, operating normally once the plugin package is installed;

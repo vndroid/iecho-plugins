@@ -1,15 +1,14 @@
 # Changelog
 
-## 未发布
+## Unreleased
 
-* （改进）后台“插件”列表里的描述改为先概括、再写细节，并缩短到常见桌面宽度下完整显示：消息通知插件，用 Telegram 机器人推送新评论；
+* (Improvement) Changed the description in the admin "Plugins" list to summarize first, followed by details, shortened to fit typical desktop viewport widths: Notification plugin pushing new comments via Telegram bot;
 
 ## v1.0.1 - *2026-10-29*
 
-* （说明）作者统一为 Pain，作者链接指向 GitHub 主页；
-
-* （改进）测试配置发送的消息复用正式评论提醒模板，填入测试文章、用户、邮箱和评论内容，支持直接预览消息效果；
+* (Note) Standardized author to Pain, with author link pointing to GitHub profile;
+* (Improvement) Reused production comment notification template for test configuration messages, populated with test post, user, email, and comment content, supporting direct preview of message presentation;
 
 ## v1.0.0 - *2026-10-27*
 
-* （新增）首个独立发布的版本：通过 Telegram 机器人（Bot API `sendMessage`）把新评论以 MarkdownV2 消息推送到个人、群组或频道，可在后台“测试配置”中验证机器人 Token 与 Chat ID；
+* (New) First standalone release: pushes new comments to individuals, groups, or channels as MarkdownV2 messages via Telegram Bot API (`sendMessage`), supporting bot token and Chat ID validation in admin "Test Configuration";

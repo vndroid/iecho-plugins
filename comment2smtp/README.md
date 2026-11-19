@@ -1,56 +1,56 @@
 # Comment2SMTP
 
-通过 SMTP 发送评论与回复提醒。插件版本 0.1.0，作者 [Pain](https://github.com/vndroid)，适用于 iEcho 1.2.17 及以上。
+Send comment and reply notifications via SMTP. Plugin version 0.1.0, author [Pain](https://github.com/vndroid), suitable for iEcho 1.2.17 and above.
 
-这是基于 iEcho 评论事件协议的新插件，借鉴 WordPress SMTP 通知用途；不是加载 WordPress/PHP 插件。
-通知规则、HTML 模板及限流实现沿用本仓库 Comment2MailGun，发信传输改为 SMTP，不需要 MailGun 账户。
-不接管注册、找回密码等全站邮件。没有新增第三方 Go 依赖。
+This is a new plugin based on iEcho's comment event protocol, referencing WordPress SMTP notification use cases; it does not load WordPress/PHP plugins.
+Notification rules, HTML templates, and rate limiting implementations follow Comment2MailGun in this repository, while delivery transport is switched to SMTP, eliminating the need for a MailGun account.
+Does not take over site-wide emails such as registration or password recovery. Introduces no additional third-party Go dependencies.
 
-## 安装
+## Installation
 
 ```sh
 plugins/build.sh comment2smtp
-# amd64 示例；arm64 使用对应架构的包。
+# amd64 example; use corresponding architecture package for arm64.
 docker compose exec -T plugins iecho-plugin install < plugins/dist/comment2smtp-0.1.0-linux-amd64.tar.gz
 ```
 
-安装后出现在“控制台 → 插件”，默认禁用。启用后填写服务器、端口、认证、发件人；插件没有内置任何邮箱凭据。
-独立插件的发布/下载和安装方式见 [插件说明](../../docs/PLUGINS.md)。源码打包不等于已发布 GitHub Release。
+After installation, it appears in "Console → Plugins", disabled by default. Once enabled, configure server, port, authentication, and sender; the plugin does not ship with any built-in email credentials.
+See [Plugin Documentation](../../docs/PLUGINS.md) for publishing/downloading and installing standalone plugins. Packaging from source does not mean published to GitHub Releases.
 
-## 配置
+## Configuration
 
-- **连接方式**：STARTTLS 通常使用 587，隐式 TLS 通常使用 465；端口与方式分别设置，不会自动猜测。
-  两者均要求 TLS 1.2 及以上，校验证书与服务器名称，不会在服务器缺少 STARTTLS 时降级为明文。
-- **服务器**：只填写主机名或 IP，不带协议、端口和路径。允许内网服务器，但也必须使用受信任且名称匹配的证书。
-  使用内部 CA 时需由部署者将 CA 加入插件运行环境的信任库，不提供跳过证书校验的开关。
-- **认证**：默认开启，支持 PLAIN 和 LOGIN，只会在 TLS 建立后发送凭据。无需认证的可信中继可显式关闭认证，TLS 仍然必需。
-  不支持 OAuth2、NTLM、POP-before-SMTP 或明文中继。
-- **密码/授权码**：secret 字段不回显，留空保存时保持原值；首尾空格属于密码的一部分，不会删除。
-  关闭认证不删除旧密码；卸载会按主程序规则清理设置。某些邮箱应使用专用授权码。
-- **发件人**：使用服务器允许的邮箱。显示名支持中文；服务器可能另有发件域、额度与反垃圾策略。
-- **测试配置**：使用表单中尚未保存的值，检查连接、TLS、认证及 NOOP，不执行 MAIL/RCPT/DATA，**不发送测试邮件**。
-  测试通过不保证服务器允许该发件人投递到所有收件人，也不代表最终进入收件箱。
+- **Connection Method**: STARTTLS typically uses port 587, and implicit TLS typically uses port 465; port and method are configured separately without automatic guessing.
+  Both require TLS 1.2 or higher, validate certificate and hostname, and do not downgrade to plaintext when the server lacks STARTTLS.
+- **Server**: Enter only the hostname or IP address, without protocol, port, or path. Internal servers are allowed, but must use trusted certificates matching the hostname.
+  When using an internal CA, the deployer must add the CA to the plugin runtime's trust store; no toggle is provided to bypass certificate verification.
+- **Authentication**: Enabled by default, supporting PLAIN and LOGIN, sending credentials only after TLS is established. Trusted relays that do not require authentication can explicitly disable authentication, though TLS remains required.
+  OAuth2, NTLM, POP-before-SMTP, or plaintext relays are not supported.
+- **Password / App Password**: Secret fields are not echoed; leaving blank on save preserves the existing value. Leading and trailing whitespace is treated as part of the password and is not stripped.
+  Disabling authentication does not delete stored passwords; uninstallation cleans up settings according to host system rules. Certain email providers require dedicated app passwords.
+- **Sender**: Use an email address allowed by the server. Display names support UTF-8 characters; servers may impose additional sending domain, quota, and anti-spam policies.
+- **Test Configuration**: Validates connection, TLS, authentication, and NOOP using unsaved form values; does not execute MAIL/RCPT/DATA and **does not send test emails**.
+  Passing the test does not guarantee the server permits this sender to deliver to all recipients, nor does it guarantee delivery to the inbox.
 
-## 通知规则
+## Notification Rules
 
-- 新评论按“已通过 / 待审核 / 垃圾”的开关通知博主，默认前两项；收件人留空时用文章作者的账户邮箱。
-- 仅当回复和被回复评论都已经通过审核时，向被回复者发送通知。未审核、垃圾评论的邮箱不会收到回复提醒。
-- 文章作者身份以登录账户判断，访客填写博主邮箱不能冒充博主。自己回复自己默认不通知，可开启。
-- Trackback/Pingback 不发送；正文、昵称等转义后进入 HTML 模板，变量只替换一次。
-- 标题支持 `{site}`、`{title}`。邮件含 UTF-8 纯文本与 HTML 两部分，中文标题、显示名按 MIME 编码。
-- 不向“一言”等第三方服务请求附加内容，不加载外部模板脚本。
+- New comments notify the blogger based on the "Approved / Pending / Spam" switches, defaulting to the first two; when the recipient is empty, the post author's account email is used.
+- Reply notifications are sent to the original commenter only when both the reply and the original comment have been approved. Unapproved or spam comment email addresses do not receive reply notifications.
+- Post author identity is determined by logged-in accounts; visitors cannot impersonate the author by entering the author's email address. Replying to oneself does not notify by default, but can be enabled.
+- Trackbacks/Pingbacks are not sent; post content, nicknames, etc., are escaped before insertion into HTML templates, and variables are replaced once.
+- Subject lines support `{site}` and `{title}`. Emails include both UTF-8 plain text and HTML parts, with subject lines and display names encoded via MIME.
+- Does not query third-party services like Hitokoto for additional content, nor does it load external template scripts.
 
-## 投递、去重与限制
+## Delivery, Deduplication, and Limits
 
-事件按后台规则最多尝试4次，重试间隔1、5、30分钟。SMTP 4xx及连接错误重试，5xx明确拒绝记为失败；
-证书校验失败、缺少STARTTLS或不支持所需认证也明确失败。错误显示阶段和状态码，不回显SMTP响应原文或密码。
-单次SMTP操作最长15秒，取消事件会关闭连接。服务器接受DATA后，QUIT响应丢失不触发重复投递。
-SMTP接受不等于最终送达；DATA确认丢失、发送成功后去重记录落盘前崩溃，仍可能重复，不能保证恰好一次。
+Events retry up to 4 times per background task rules, with intervals of 1, 5, and 30 minutes. SMTP 4xx and connection errors retry; 5xx explicit rejections are marked as failures.
+Certificate validation failures, missing STARTTLS, or unsupported authentication mechanisms also result in explicit failures. Errors display stage and status code, without echoing raw SMTP responses or passwords.
+Individual SMTP operations timeout after 15 seconds; canceling an event closes the connection. Once the server accepts DATA, a lost QUIT response does not trigger duplicate delivery.
+SMTP acceptance does not guarantee final inbox arrival; if DATA confirmation is lost or a crash occurs after successful send before deduplication records are written to disk, duplicates may still occur; exactly-once delivery cannot be guaranteed.
 
-收据在插件自己的 `.data/comment2smtp/sent.json` 中，按站点、投递编号、通知类别及邮箱去重，保留至少7天；
-博主邮件成功后访客邮件临时失败，重试只发送尚未成功的部分。同一事件并发投递串行检查。
-数据目录不可读或收据损坏时启动失败，不静默丢弃收据。插件数据不应手工清空，否则历史重试可能重发。
+Receipts are kept in the plugin's `.data/comment2smtp/sent.json`, deduplicated by site, delivery ID, notification category, and email address, retained for at least 7 days.
+If visitor email temporarily fails after author email succeeds, retries only dispatch the pending portion. Concurrent deliveries for the same event are serialized for deduplication checks.
+Startup fails if the data directory is unreadable or receipts are corrupted; receipts are not silently discarded. Plugin data should not be manually wiped, or historical retries might resend.
 
-限制按本插件的成功记录计算，默认：同一邮箱访客回复通知间隔600秒、全站每小时200封、同一来源每小时访客通知20封；
-超过限额记为跳过，不会自动补发。限额不与Comment2MailGun共享。
-同时启用SMTP与MailGun时，两个渠道各自发送；如果只想换发信渠道，应停用原渠道，避免收到两份相同通知。
+Limits are calculated based on this plugin's successful delivery records, defaulting to: 600-second interval between visitor reply notifications to the same email, 200 emails per hour site-wide, and 20 visitor notifications per hour from the same source.
+Exceeding limits is marked as skipped and will not automatically re-send. Quotas are not shared with Comment2MailGun.
+When both SMTP and MailGun are enabled, both channels deliver independently. If switching providers, disable the previous channel to avoid sending duplicate notifications.
