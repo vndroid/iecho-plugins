@@ -2,7 +2,7 @@
 
 通过 Mailgun API 发送评论邮件通知：有新评论时通知博主，评论收到回复时通知原评论者。
 
-- **插件 ID**：`comment2mailgun`（版本 1.0.1）
+- **插件 ID**：`comment2mailgun`（版本 1.0.2）
 - **作者**：[Pain](https://github.com/vndroid)
 - **原版项目**：<https://github.com/vndroid/Comment2MailGun>
 
@@ -42,5 +42,5 @@
 plugins/build.sh comment2mailgun
 
 # 安装到插件容器中
-docker compose exec -T plugins iecho-plugin install < plugins/dist/comment2mailgun-1.0.1-linux-amd64.tar.gz
+docker compose exec -T plugins iecho-plugin install < plugins/dist/comment2mailgun-1.0.2-linux-amd64.tar.gz
 ```

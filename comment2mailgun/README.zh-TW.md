@@ -2,7 +2,7 @@
 
 透過 Mailgun API 發送電子郵件通知：有新留言時通知作者，留言收到回覆時提醒留言者。
 
-- **外掛 ID**：`comment2mailgun`（版本 1.0.1）
+- **外掛 ID**：`comment2mailgun`（版本 1.0.2）
 - **作者**：[Pain](https://github.com/vndroid)
 - **上游**：<https://github.com/vndroid/Comment2MailGun>
 
@@ -42,5 +42,5 @@
 plugins/build.sh comment2mailgun
 
 # 安裝到正在執行的外掛容器
-docker compose exec -T plugins iecho-plugin install < plugins/dist/comment2mailgun-1.0.1-linux-amd64.tar.gz
+docker compose exec -T plugins iecho-plugin install < plugins/dist/comment2mailgun-1.0.2-linux-amd64.tar.gz
 ```

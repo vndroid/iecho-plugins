@@ -2,7 +2,7 @@
 
 Dispatches email notifications via the Mailgun API: notifies authors of incoming comments and alerts commenters when their remarks receive replies.
 
-- **Plugin ID**: `comment2mailgun` (Version 1.0.1)
+- **Plugin ID**: `comment2mailgun` (Version 1.0.2)
 - **Author**: [Pain](https://github.com/vndroid)
 - **Upstream**: <https://github.com/vndroid/Comment2MailGun>
 
@@ -42,5 +42,5 @@ Configure under **Console → Plugins → Comment2MailGun**:
 plugins/build.sh comment2mailgun
 
 # Install into running plugins container
-docker compose exec -T plugins iecho-plugin install < plugins/dist/comment2mailgun-1.0.1-linux-amd64.tar.gz
+docker compose exec -T plugins iecho-plugin install < plugins/dist/comment2mailgun-1.0.2-linux-amd64.tar.gz
 ```
