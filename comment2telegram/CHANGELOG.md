@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## v1.0.2 - *2026-11-20*
 
+* (Added) Plugin names and descriptions now also come in Hong Kong and Taiwan Traditional Chinese and Singapore Simplified Chinese; the admin list and the install preview show them when the admin uses one of those languages;
 * (Improvement) Changed the description in the admin "Plugins" list to summarize first, followed by details, shortened to fit typical desktop viewport widths: Notification plugin pushing new comments via Telegram bot;
 
 ## v1.0.1 - *2026-10-29*

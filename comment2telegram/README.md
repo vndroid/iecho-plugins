@@ -9,7 +9,7 @@ E-mail: Commenter Email
 Comment: Comment Content
 ```
 
-- **Plugin ID**: `comment2telegram` (Version 1.0.1)
+- **Plugin ID**: `comment2telegram` (Version 1.0.2)
 - **Author**: [Pain](https://github.com/vndroid)
 - **Engine**: Official Telegram [Bot API](https://core.telegram.org/bots/api) (`sendMessage`)
 
@@ -44,5 +44,5 @@ Comment: Comment Content
 plugins/build.sh comment2telegram
 
 # Install into running plugins container
-docker compose exec -T plugins iecho-plugin install < plugins/dist/comment2telegram-1.0.1-linux-amd64.tar.gz
+docker compose exec -T plugins iecho-plugin install < plugins/dist/comment2telegram-1.0.2-linux-amd64.tar.gz
 ```

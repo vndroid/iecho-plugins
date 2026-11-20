@@ -9,7 +9,7 @@
 内容：评论正文
 ```
 
-- **插件 ID**：`comment2telegram`（版本 1.0.1）
+- **插件 ID**：`comment2telegram`（版本 1.0.2）
 - **作者**：[Pain](https://github.com/vndroid)
 - **底层接口**：Telegram 官方 [Bot API](https://core.telegram.org/bots/api)（`sendMessage`）
 
@@ -44,5 +44,5 @@
 plugins/build.sh comment2telegram
 
 # 安装到插件容器中
-docker compose exec -T plugins iecho-plugin install < plugins/dist/comment2telegram-1.0.1-linux-amd64.tar.gz
+docker compose exec -T plugins iecho-plugin install < plugins/dist/comment2telegram-1.0.2-linux-amd64.tar.gz
 ```
