@@ -4,7 +4,7 @@
 
 問候內容由「說點什麼」設定控制（預設為 "Hello World"），留空時隱藏。直接對應 Typecho 的內置 HelloWorld 插件。
 
-- **插件 ID**：`helloworld`（版本 1.0.1）
+- **插件 ID**：`helloworld`（版本 1.0.2）
 - **作者**：[Pain](https://github.com/vndroid)
 
 ---
@@ -27,5 +27,5 @@ HelloWorld 是開發獨立 iEcho 插件的規範起步模板：
 plugins/build.sh helloworld
 
 # 安裝到正在運行的插件容器
-docker compose exec -T plugins iecho-plugin install < plugins/dist/helloworld-1.0.1-linux-amd64.tar.gz
+docker compose exec -T plugins iecho-plugin install < plugins/dist/helloworld-1.0.2-linux-amd64.tar.gz
 ```

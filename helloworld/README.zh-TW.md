@@ -4,7 +4,7 @@
 
 問候內容由「說點什麼」設定控制（預設為「Hello World」），留空時隱藏。直接對應 Typecho 內建的 HelloWorld 外掛。
 
-- **外掛 ID**：`helloworld`（版本 1.0.1）
+- **外掛 ID**：`helloworld`（版本 1.0.2）
 - **作者**：[Pain](https://github.com/vndroid)
 
 ---
@@ -27,5 +27,5 @@ IPC 協定、SDK API 與封裝慣例見 `docs/PLUGINS.md`。
 plugins/build.sh helloworld
 
 # 安裝到正在執行的外掛容器
-docker compose exec -T plugins iecho-plugin install < plugins/dist/helloworld-1.0.1-linux-amd64.tar.gz
+docker compose exec -T plugins iecho-plugin install < plugins/dist/helloworld-1.0.2-linux-amd64.tar.gz
 ```

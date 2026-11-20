@@ -4,7 +4,7 @@ A reference plugin implementation that renders a customizable greeting in the ad
 
 The greeting content is controlled by the "Say something" setting (defaults to "Hello World") and is hidden when left blank. Corresponds directly to Typecho's built-in HelloWorld plugin.
 
-- **Plugin ID**: `helloworld` (Version 1.0.1)
+- **Plugin ID**: `helloworld` (Version 1.0.2)
 - **Author**: [Pain](https://github.com/vndroid)
 
 ---
@@ -27,5 +27,5 @@ See `docs/PLUGINS.md` for IPC protocols, SDK APIs, and packaging conventions.
 plugins/build.sh helloworld
 
 # Install into running plugins container
-docker compose exec -T plugins iecho-plugin install < plugins/dist/helloworld-1.0.1-linux-amd64.tar.gz
+docker compose exec -T plugins iecho-plugin install < plugins/dist/helloworld-1.0.2-linux-amd64.tar.gz
 ```
