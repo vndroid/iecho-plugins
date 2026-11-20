@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## v0.1.1 - *2026-11-20*
 
+* (Added) Plugin names and descriptions now also come in Hong Kong and Taiwan Traditional Chinese and Singapore Simplified Chinese; the admin list and the install preview show them when the admin uses one of those languages;
 * (Improvement) Changed the description in the admin "Plugins" list to summarize first, followed by details, shortened to fit typical desktop viewport widths: Email notification plugin sending comment and reply alerts via SMTP;
 
 ## v0.1.0 - *2026-10-29*

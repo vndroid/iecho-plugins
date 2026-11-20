@@ -2,7 +2,7 @@
 
 Dispatches comment and reply email notifications via standard SMTP, eliminating dependencies on third-party cloud transactional email providers.
 
-- **Plugin ID**: `comment2smtp` (Version 0.1.0)
+- **Plugin ID**: `comment2smtp` (Version 0.1.1)
 - **Author**: [Pain](https://github.com/vndroid)
 - **Compatibility**: iEcho 1.2.17+
 
@@ -33,5 +33,5 @@ Dispatches comment and reply email notifications via standard SMTP, eliminating 
 plugins/build.sh comment2smtp
 
 # Install into running plugins container
-docker compose exec -T plugins iecho-plugin install < plugins/dist/comment2smtp-0.1.0-linux-amd64.tar.gz
+docker compose exec -T plugins iecho-plugin install < plugins/dist/comment2smtp-0.1.1-linux-amd64.tar.gz
 ```

@@ -2,7 +2,7 @@
 
 透過標準 SMTP 發送留言與回覆電子郵件通知，不必依賴第三方雲端交易型電子郵件提供者。
 
-- **外掛 ID**：`comment2smtp`（版本 0.1.0）
+- **外掛 ID**：`comment2smtp`（版本 0.1.1）
 - **作者**：[Pain](https://github.com/vndroid)
 - **相容性**：iEcho 1.2.17+
 
@@ -33,5 +33,5 @@
 plugins/build.sh comment2smtp
 
 # 安裝到正在執行的外掛容器
-docker compose exec -T plugins iecho-plugin install < plugins/dist/comment2smtp-0.1.0-linux-amd64.tar.gz
+docker compose exec -T plugins iecho-plugin install < plugins/dist/comment2smtp-0.1.1-linux-amd64.tar.gz
 ```
