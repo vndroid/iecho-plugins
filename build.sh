@@ -1,6 +1,6 @@
 #!/bin/sh
 # Builds plugin packages: dist/<id>-<version>-linux-<arch>.tar.gz, holding <id>/plugin.toml, the
-# program it names (static, for Linux) and <id>/README.md. Unpacking one into the plugin
+# program it names (static, for Linux), optional locales and <id>/README.md. Unpacking one into the plugin
 # directory installs or upgrades the plugin; its data/ directory is left as it is.
 #
 #   plugins/build.sh <id> [arch ...]      arch: amd64, arm64 (default: both)
@@ -22,6 +22,11 @@ for arch in "$@"; do
   mkdir "$stage/$id"
   (cd "$id" && CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -trimpath -ldflags "-s -w" -o "$stage/$id/$command" .)
   cp "$id/plugin.toml" "$stage/$id/"
+  for locale in "$id"/locales/*.toml; do
+    [ -f "$locale" ] || continue
+    mkdir -p "$stage/$id/locales"
+    cp "$locale" "$stage/$id/locales/"
+  done
   [ ! -f "$id/README.md" ] || cp "$id/README.md" "$stage/$id/"
   chmod 755 "$stage/$id/$command"
   out="dist/$id-$version-linux-$arch.tar.gz"
