@@ -12,7 +12,7 @@
 ## 開發者參考
 
 HelloWorld 是開發獨立 iEcho 外掛的正典入門範本：
-- `plugin.toml`：宣告外掛中繼資料、設定綱要與能力。
+- `plugin.toml`：宣告外掛中繼資料、設定結構與能力。
 - `main.go`：匯入 `plugins/sdk`，處理設定生命週期掛鉤（`Configure`），並回應 `admin_nav` 擴充點。
 - `main_test.go`：實作驗證掛鉤回應的自動化單元測試。
 
