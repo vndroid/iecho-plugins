@@ -12,4 +12,4 @@
 
 ## v1.0.0 - *2026-10-27*
 
-* （新增）首個獨立發佈的版本：透過 Telegram Bot API（`sendMessage`）把新留言以 MarkdownV2 訊息推送到個人、群組或頻道，可在後台「測試設定」中驗證機器人 Token 與 Chat ID；
+* （新增）首個獨立發布的版本：透過 Telegram Bot API（`sendMessage`）把新留言以 MarkdownV2 訊息推送到個人、群組或頻道，可在後台「測試設定」中驗證機器人 Token 與 Chat ID；
