@@ -3,7 +3,7 @@
 # program it names (static, for Linux), optional locales and <id>/README.md. Unpacking one into the plugin
 # directory installs or upgrades the plugin; its data/ directory is left as it is.
 #
-#   plugins/build.sh <id> [arch ...]      arch: amd64, arm64 (default: both)
+#   ./build.sh <id> [arch ...]      arch: amd64, arm64 (default: both)
 set -eu
 cd "$(dirname "$0")"
 [ $# -ge 1 ] || { echo "usage: $0 <id> [amd64|arm64 ...]" >&2; exit 2; }
