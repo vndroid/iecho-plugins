@@ -1,7 +1,7 @@
-# Comment2Telegram (docs/PLUGINS.md): each new comment as a Telegram message, through a bot.
+# Comment2Telegram (docs/PLUGINS.md in the iEcho repository): each new comment as a Telegram message, through a bot.
 id = "comment2telegram"
 name = "Comment2Telegram"
-version = "1.0.2"
+version = "1.0.3"
 author = "Pain"
 description = "消息通知插件，用 Telegram 机器人推送新评论"
 homepage = "https://github.com/vndroid"

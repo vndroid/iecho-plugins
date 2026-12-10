@@ -169,7 +169,7 @@ func adminBanner(ctx context.Context, payload json.RawMessage) (any, error) {
 	}, nil
 }
 
-// event is the part of comment_submitted this plugin uses (docs/PLUGINS.md).
+// event is the part of comment_submitted this plugin uses (docs/PLUGINS.md in the iEcho repository).
 type event struct {
 	Target struct {
 		Title string `json:"title"`
