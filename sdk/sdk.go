@@ -1,4 +1,4 @@
-// Package sdk serves the iEcho plugin protocol (docs/PLUGINS.md), so a plugin only supplies
+// Package sdk serves the iEcho plugin protocol (docs/PLUGINS.md in the iEcho repository), so a plugin only supplies
 // what to do with its settings and how to answer its hooks:
 //
 //	func main() {
