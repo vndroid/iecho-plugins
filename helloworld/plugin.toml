@@ -1,8 +1,8 @@
-# The description of a plugin package (docs/PLUGINS.md). The package is this file and the
+# The description of a plugin package (docs/PLUGINS.md in the iEcho repository). The package is this file and the
 # program it names; unpacked into the plugin directory, it appears under 控制台 → 插件.
 id = "helloworld"
 name = "HelloWorld"
-version = "1.0.2"
+version = "1.0.3"
 author = "Pain"
 description = "示例插件，在后台顶栏显示一句话，可作开发模板"
 homepage = "https://github.com/vndroid"

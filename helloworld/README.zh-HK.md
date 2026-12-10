@@ -13,10 +13,10 @@
 
 HelloWorld 是開發獨立 iEcho 插件的規範起步模板：
 - `plugin.toml`：聲明插件元資料、設定模式和能力。
-- `main.go`：匯入 `plugins/sdk`，處理設定生命週期掛鉤（`Configure`），並回應 `admin_nav` 擴展點。
+- `main.go`：匯入 `sdk`，處理設定生命週期掛鉤（`Configure`），並回應 `admin_nav` 擴展點。
 - `main_test.go`：實現驗證掛鉤回應的自動化單元測試。
 
-通信協議、SDK 介面和打包慣例見 `docs/PLUGINS.zh-HK.md`。
+通信協議、SDK 介面和打包慣例見 iEcho 儲存庫的 `docs/PLUGINS.zh-HK.md`。
 
 ---
 
@@ -24,8 +24,8 @@ HelloWorld 是開發獨立 iEcho 插件的規範起步模板：
 
 ```bash
 # 編譯二進制包
-plugins/build.sh helloworld
+./build.sh helloworld
 
 # 安裝到正在運行的插件容器
-docker compose exec -T plugins iecho-plugin install < plugins/dist/helloworld-1.0.2-linux-amd64.tar.gz
+docker compose exec -T plugins iecho-plugin install < dist/helloworld-1.0.3-linux-amd64.tar.gz
 ```

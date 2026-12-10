@@ -13,10 +13,10 @@ The greeting content is controlled by the "Say something" setting (defaults to "
 
 HelloWorld serves as the canonical starter template for developing standalone iEcho plugins:
 - `plugin.toml`: Declares plugin metadata, settings schemas, and capabilities.
-- `main.go`: Imports `plugins/sdk` to handle settings lifecycle hooks (`Configure`) and responds to the `admin_nav` extension point.
+- `main.go`: Imports `sdk` to handle settings lifecycle hooks (`Configure`) and responds to the `admin_nav` extension point.
 - `main_test.go`: Implements automated unit tests validating hook responses.
 
-See `docs/PLUGINS.md` for IPC protocols, SDK APIs, and packaging conventions.
+See `docs/PLUGINS.md` in the iEcho repository for IPC protocols, SDK APIs, and packaging conventions.
 
 ---
 
@@ -24,8 +24,8 @@ See `docs/PLUGINS.md` for IPC protocols, SDK APIs, and packaging conventions.
 
 ```bash
 # Compile binary package
-plugins/build.sh helloworld
+./build.sh helloworld
 
 # Install into running plugins container
-docker compose exec -T plugins iecho-plugin install < plugins/dist/helloworld-1.0.2-linux-amd64.tar.gz
+docker compose exec -T plugins iecho-plugin install < dist/helloworld-1.0.3-linux-amd64.tar.gz
 ```

@@ -13,10 +13,10 @@
 
 HelloWorld 是開發獨立 iEcho 外掛的正典入門範本：
 - `plugin.toml`：宣告外掛中繼資料、設定結構與能力。
-- `main.go`：匯入 `plugins/sdk`，處理設定生命週期掛鉤（`Configure`），並回應 `admin_nav` 擴充點。
+- `main.go`：匯入 `sdk`，處理設定生命週期掛鉤（`Configure`），並回應 `admin_nav` 擴充點。
 - `main_test.go`：實作驗證掛鉤回應的自動化單元測試。
 
-IPC 協定、SDK API 與封裝慣例見 `docs/PLUGINS.md`。
+IPC 協定、SDK API 與封裝慣例見 iEcho 儲存庫的 `docs/PLUGINS.zh-TW.md`。
 
 ---
 
@@ -24,8 +24,8 @@ IPC 協定、SDK API 與封裝慣例見 `docs/PLUGINS.md`。
 
 ```bash
 # 編譯二進位套件
-plugins/build.sh helloworld
+./build.sh helloworld
 
 # 安裝到正在執行的外掛容器
-docker compose exec -T plugins iecho-plugin install < plugins/dist/helloworld-1.0.2-linux-amd64.tar.gz
+docker compose exec -T plugins iecho-plugin install < dist/helloworld-1.0.3-linux-amd64.tar.gz
 ```
