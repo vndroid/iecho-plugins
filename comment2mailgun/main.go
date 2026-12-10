@@ -178,7 +178,7 @@ func adminBanner(ctx context.Context, payload json.RawMessage) (any, error) {
 	}, nil
 }
 
-// event is comment_submitted as the backend sends it (docs/PLUGINS.md).
+// event is comment_submitted as the backend sends it (docs/PLUGINS.md in the iEcho repository).
 type event struct {
 	Site struct {
 		Title            string `json:"title"`

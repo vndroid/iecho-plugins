@@ -1,7 +1,7 @@
-# Comment2MailGun as a plugin (docs/PLUGINS.md): emails about new comments through MailGun.
+# Comment2MailGun as a plugin (docs/PLUGINS.md in the iEcho repository): emails about new comments through MailGun.
 id = "comment2mailgun"
 name = "Comment2MailGun"
-version = "1.0.2"
+version = "1.0.3"
 author = "Pain"
 description = "邮件通知插件，用 MailGun 发送评论与回复提醒"
 homepage = "https://github.com/vndroid"

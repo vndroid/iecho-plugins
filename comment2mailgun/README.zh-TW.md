@@ -39,8 +39,8 @@
 
 ```bash
 # 編譯外掛套件
-plugins/build.sh comment2mailgun
+./build.sh comment2mailgun
 
 # 安裝到正在執行的外掛容器
-docker compose exec -T plugins iecho-plugin install < plugins/dist/comment2mailgun-1.0.2-linux-amd64.tar.gz
+docker compose exec -T plugins iecho-plugin install < dist/comment2mailgun-1.0.3-linux-amd64.tar.gz
 ```
