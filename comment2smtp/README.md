@@ -30,8 +30,8 @@ Dispatches comment and reply email notifications via standard SMTP, eliminating 
 
 ```bash
 # Compile binary package
-plugins/build.sh comment2smtp
+./build.sh comment2smtp
 
 # Install into running plugins container
-docker compose exec -T plugins iecho-plugin install < plugins/dist/comment2smtp-0.1.1-linux-amd64.tar.gz
+docker compose exec -T plugins iecho-plugin install < dist/comment2smtp-0.1.2-linux-amd64.tar.gz
 ```

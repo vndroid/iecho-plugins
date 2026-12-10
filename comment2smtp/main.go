@@ -167,7 +167,7 @@ func adminBanner(ctx context.Context, payload json.RawMessage) (any, error) {
 	return map[string]string{"type": "warning", "text": "Comment2SMTP 尚未配置 SMTP 服务器和发件人，评论提醒不会发送", "action": "前往设置"}, nil
 }
 
-// event is comment_submitted as the backend sends it (docs/PLUGINS.md).
+// event is comment_submitted as the backend sends it (docs/PLUGINS.md in the iEcho repository).
 type event struct {
 	Site struct {
 		Title            string `json:"title"`

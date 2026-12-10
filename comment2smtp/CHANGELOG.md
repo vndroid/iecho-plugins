@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.1.2 - *2026-12-10*
+
+* (Note) Now released from the iecho-plugins repository and built with Go 1.27; the build and install paths in the README follow the new layout;
+
 ## v0.1.1 - *2026-11-20*
 
 * (Added) Plugin names and descriptions now also come in Hong Kong and Taiwan Traditional Chinese and Singapore Simplified Chinese; the admin list and the install preview show them when the admin uses one of those languages;

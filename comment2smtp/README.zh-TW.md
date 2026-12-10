@@ -30,8 +30,8 @@
 
 ```bash
 # 編譯二進位套件
-plugins/build.sh comment2smtp
+./build.sh comment2smtp
 
 # 安裝到正在執行的外掛容器
-docker compose exec -T plugins iecho-plugin install < plugins/dist/comment2smtp-0.1.1-linux-amd64.tar.gz
+docker compose exec -T plugins iecho-plugin install < dist/comment2smtp-0.1.2-linux-amd64.tar.gz
 ```
