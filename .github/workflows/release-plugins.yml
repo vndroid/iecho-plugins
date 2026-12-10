@@ -1,9 +1,9 @@
 name: release-plugins
 
 # Builds one plugin's packages for linux/amd64 and linux/arm64 and attaches them to a GitHub
-# Release of its own. Plugins are versioned apart from iEcho: pushing a tag plugin/<id>/vX.Y.Z
-# publishes plugins/<id> at X.Y.Z, which has to match its plugin.toml; the release notes are
-# that version's section of plugins/<id>/CHANGELOG.md. A manual run backfills an existing
+# Release of its own. Each plugin is versioned on its own, apart from iEcho: pushing a tag
+# plugin/<id>/vX.Y.Z publishes <id>/ at X.Y.Z, which has to match its plugin.toml; the release
+# notes are that version's section of <id>/CHANGELOG.md. A manual run backfills an existing
 # plugin tag. Nothing runs on other pushes.
 on:
   push:
@@ -53,7 +53,7 @@ jobs:
           ID: ${{ steps.tag.outputs.id }}
           VERSION: ${{ steps.tag.outputs.version }}
         run: |
-          manifest="plugins/$ID/plugin.toml"
+          manifest="$ID/plugin.toml"
           if [ ! -f "$manifest" ]; then
             echo "Error: $manifest not found" >&2
             exit 1
@@ -68,20 +68,11 @@ jobs:
             echo "requires=$(value requires)"
             echo "api=$(sed -n 's/^api *= *\([0-9]*\)/\1/p' "$manifest" | head -n 1)"
           } >> "$GITHUB_OUTPUT"
-      # The same Go minor as the plugins image (Dockerfile GO_VERSION), at its latest patch;
-      # go.mod's "go 1.26.0" is only the minimum and would pin an unpatched toolchain.
-      - name: Read Go version from the Dockerfile
-        id: go
-        run: |
-          GO=$(sed -n 's/^ARG GO_VERSION=\([0-9.]*\)$/\1/p' Dockerfile | head -n 1)
-          if [ -z "$GO" ]; then
-            echo "Error: no 'ARG GO_VERSION=' in the Dockerfile" >&2
-            exit 1
-          fi
-          echo "version=$GO" >> "$GITHUB_OUTPUT"
+      # The Go minor in .go-version (the one iEcho's plugin host image is built with), at its
+      # latest patch; go.mod's "go 1.26.0" is only the minimum and would pin an unpatched toolchain.
       - uses: actions/setup-go@v7
         with:
-          go-version: ${{ steps.go.outputs.version }}
+          go-version-file: .go-version
           check-latest: true
           # These modules only depend on the local SDK and have no go.sum.
           cache: false
@@ -93,17 +84,17 @@ jobs:
           API: ${{ steps.manifest.outputs.api }}
         run: |
           # The section under "## vX.Y.Z - *YYYY-MM-DD*", up to the next "## " heading.
-          mkdir -p plugins/dist
-          notes=plugins/dist/release-notes.md
-          if [ -f "plugins/$ID/CHANGELOG.md" ]; then
+          mkdir -p dist
+          notes=dist/release-notes.md
+          if [ -f "$ID/CHANGELOG.md" ]; then
             awk -v head="## v$VERSION - " '
               index($0, head) == 1 { found = 1; next }
               found && /^## / { exit }
               found { print }
-            ' "plugins/$ID/CHANGELOG.md" | sed '/./,$!d' > "$notes"
+            ' "$ID/CHANGELOG.md" | sed '/./,$!d' > "$notes"
           fi
           if ! grep -q '^\* ' "$notes" 2>/dev/null; then
-            echo "Error: no entries under '## v$VERSION - ' in plugins/$ID/CHANGELOG.md" >&2
+            echo "Error: no entries under '## v$VERSION - ' in $ID/CHANGELOG.md" >&2
             exit 1
           fi
           printf '\n需要 iEcho %s，插件协议 api = %s。\n' "${REQUIRES:-（未声明）}" "${API:-（未声明）}" >> "$notes"
@@ -111,10 +102,10 @@ jobs:
         env:
           ID: ${{ steps.tag.outputs.id }}
         run: |
-          (cd plugins/sdk && go vet ./... && go test ./...)
-          sh plugins/build.sh "$ID" amd64 arm64
+          (cd sdk && go vet ./... && go test ./...)
+          sh build.sh "$ID" amd64 arm64
       - name: Verify archives and generate checksums
-        working-directory: plugins/dist
+        working-directory: dist
         env:
           ID: ${{ steps.tag.outputs.id }}
           VERSION: ${{ steps.tag.outputs.version }}
@@ -128,9 +119,9 @@ jobs:
         with:
           name: plugin-release-packages
           path: |
-            plugins/dist/*.tar.gz
-            plugins/dist/*-SHA256SUMS
-            plugins/dist/release-notes.md
+            dist/*.tar.gz
+            dist/*-SHA256SUMS
+            dist/release-notes.md
           if-no-files-found: error
           retention-days: 7
 
@@ -154,7 +145,7 @@ jobs:
         run: |
           sha256sum -c ./*-SHA256SUMS
           if ! gh release view "$TAG" > /dev/null 2>&1; then
-            # Never Latest: that stays with iEcho's own releases (release-core.yml).
+            # Never Latest: with every plugin released here, no one release is the latest.
             flags=(--verify-tag --title "$TITLE" --notes-file release-notes.md --latest=false)
             if [[ "$TAG" == */v*-* ]]; then
               flags+=(--prerelease)
