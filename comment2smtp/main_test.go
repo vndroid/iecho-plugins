@@ -376,3 +376,51 @@ func TestOwnerFallbackTrackbackAndEmailLimits(t *testing.T) {
 		t.Fatalf("limits sent %d", len(sent))
 	}
 }
+
+func TestAHeldReplyNotifiesTheVisitorOnceItIsApproved(t *testing.T) {
+	f := fakeServer(t, smtpOptions{})
+	h := configureHandler(t, nil)
+	count := func() int {
+		sent, _, _ := f.snapshot()
+		return len(sent)
+	}
+	parent := parentComment{"id": 1, "status": "approved", "author": "Reader", "mail": "reader@example.com", "body": "x"}
+	// moderated sends comment_status_changed for comment 2, as delivery id.
+	moderated := func(id, before, status string) {
+		t.Helper()
+		body := strings.Replace(submitted(2, status, "a@example.com", "reply", parent, nil), "{", `{"before":"`+before+`",`, 1)
+		request := httptest.NewRequest("POST", "/events/comment_status_changed", strings.NewReader(body))
+		request.Header.Set("X-IEcho-Event-Id", id)
+		request.Header.Set("X-IEcho-Site-Id", "test-site")
+		request.Header.Set("X-IEcho-Event-Version", "1")
+		request.Header.Set("X-IEcho-Event-Time", "1700000000")
+		response := httptest.NewRecorder()
+		h.ServeHTTP(response, request)
+		if response.Code != 200 {
+			t.Fatalf("%s to %s: %d %s", before, status, response.Code, response.Body.String())
+		}
+	}
+	if code, body := do(h, "POST", "/events/comment_submitted", submitted(2, "waiting", "a@example.com", "reply", parent, nil)); code != 200 {
+		t.Fatalf("submitted %d %s", code, body)
+	}
+	if count() != 1 {
+		t.Fatalf("a held reply tells the owner only: %d", count())
+	}
+	moderated("20", "waiting", "spam")
+	if count() != 1 {
+		t.Fatalf("spam notified somebody: %d", count())
+	}
+	moderated("21", "spam", "approved")
+	if count() != 2 {
+		t.Fatalf("approval should email the visitor, not the owner again: %d", count())
+	}
+	sent, _, _ := f.snapshot()
+	if sent[len(sent)-1].to != "reader@example.com" {
+		t.Fatalf("recipient %+v", sent)
+	}
+	moderated("22", "approved", "waiting")
+	moderated("23", "waiting", "approved")
+	if count() != 2 {
+		t.Fatalf("approving again sent the reply twice: %d", count())
+	}
+}

@@ -9,7 +9,7 @@ api = 1
 requires = ">=1.2.17"
 command = "comment2smtp"
 hooks = ["admin_banner", "validate_settings", "test_settings"]
-events = ["comment_submitted"]
+events = ["comment_submitted", "comment_status_changed"]
 
 [[settings]]
 key = "host"

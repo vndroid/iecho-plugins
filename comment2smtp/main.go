@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net"
 	"net/mail"
 	"os"
@@ -167,7 +168,7 @@ func adminBanner(ctx context.Context, payload json.RawMessage) (any, error) {
 	return map[string]string{"type": "warning", "text": "Comment2SMTP 尚未配置 SMTP 服务器和发件人，评论提醒不会发送", "action": "前往设置"}, nil
 }
 
-// event is comment_submitted as the backend sends it (docs/PLUGINS.md in the iEcho repository).
+// event is comment_submitted or comment_status_changed as the backend sends it (docs/PLUGINS.md in the iEcho repository).
 type event struct {
 	Site struct {
 		Title            string `json:"title"`
@@ -189,6 +190,8 @@ type event struct {
 		Source         string `json:"source"`
 	} `json:"comment"`
 	Parent *comment `json:"parent"`
+	// Before is the old status in comment_status_changed, and empty in comment_submitted.
+	Before string `json:"before"`
 }
 
 type comment struct {
@@ -216,7 +219,8 @@ func recipients(s *settings, e *event) []delivery {
 	c := e.Comment
 	var out []delivery
 	wanted := map[string]bool{"approved": s.OwnerApproved, "waiting": s.OwnerWaiting, "spam": s.OwnerSpam}
-	if s.NotifyOwner && wanted[c.Status] {
+	// The owner heard of the comment when it was submitted, and is the one moderating it.
+	if s.NotifyOwner && e.Before == "" && wanted[c.Status] {
 		owner := s.OwnerMail
 		if owner == "" {
 			owner = e.Target.AuthorMail
@@ -235,10 +239,10 @@ func recipients(s *settings, e *event) []delivery {
 	return out
 }
 
-// commentSubmitted sends what is due and not yet sent: a retry skips the emails that went out.
+// commentEvent sends what is due and not yet sent: a retry skips the emails that went out.
 var deliveryMu sync.Mutex
 
-func commentSubmitted(ctx context.Context, payload json.RawMessage) error {
+func commentEvent(ctx context.Context, payload json.RawMessage) error {
 	deliveryMu.Lock()
 	defer deliveryMu.Unlock()
 	if err := ctx.Err(); err != nil {
@@ -263,11 +267,17 @@ func commentSubmitted(ctx context.Context, payload json.RawMessage) error {
 	if err != nil {
 		return sdk.Fail(err.Error())
 	}
+	info, _ := sdk.EventMetadata(ctx)
 	var skipped []string
 	sent := 0
 	for _, d := range due {
 		key := identity + ":" + d.Kind + ":" + strings.ToLower(d.To)
-		if log.has(key) {
+		// A reply held again and passed again is a new event, but not a new reply.
+		reply := ""
+		if d.Kind == "guest" {
+			reply = fmt.Sprintf("%s:%d:%s", info.SiteID, e.Comment.ID, strings.ToLower(d.To))
+		}
+		if log.has(key) || (e.Before != "" && log.answered(reply)) {
 			continue
 		}
 		if reason := log.limited(s, d); reason != "" {
@@ -277,7 +287,7 @@ func commentSubmitted(ctx context.Context, payload json.RawMessage) error {
 		if err := send(ctx, s, &e, d); err != nil {
 			return err
 		}
-		if err := log.add(entry{Key: key, Kind: d.Kind, To: d.To, Source: d.Source}); err != nil {
+		if err := log.add(entry{Key: key, Reply: reply, Kind: d.Kind, To: d.To, Source: d.Source}); err != nil {
 			sdk.Logger().Warn("could not record a sent email", "error", err)
 		}
 		sent++
@@ -296,7 +306,10 @@ func plugin() sdk.Plugin {
 			"validate_settings": validateSettings,
 			"test_settings":     testSettings,
 		},
-		Events: map[string]sdk.Event{"comment_submitted": commentSubmitted},
+		Events: map[string]sdk.Event{
+			"comment_submitted":      commentEvent,
+			"comment_status_changed": commentEvent,
+		},
 	}
 }
 
