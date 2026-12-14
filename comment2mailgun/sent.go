@@ -17,6 +17,7 @@ var errNoDir = errors.New("no data directory")
 
 type entry struct {
 	Key    string `json:"key"`
+	Reply  string `json:"reply,omitempty"` // site, comment and address of a reply email
 	Kind   string `json:"kind"`
 	To     string `json:"to"`
 	Source string `json:"source,omitempty"`
@@ -55,6 +56,18 @@ func (l *sentLog) has(key string) bool {
 	defer l.mu.Unlock()
 	for _, e := range l.entries {
 		if e.Key == key {
+			return true
+		}
+	}
+	return false
+}
+
+// answered says whether the reply email of this comment to this address already went.
+func (l *sentLog) answered(reply string) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	for _, e := range l.entries {
+		if reply != "" && e.Reply == reply {
 			return true
 		}
 	}

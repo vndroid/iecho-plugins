@@ -13,7 +13,7 @@ Dispatches email notifications via the Mailgun API: notifies authors of incoming
 When a new comment (public submission, XML-RPC comment, or admin reply) is committed, the backend registers a `comment_submitted` event in the background task queue, delegating delivery to the plugin daemon asynchronously. Visitors never experience submission latency.
 
 - **Author Notifications**: Triggered according to comment status switches ("Approved / Pending / Spam", defaulting to the first two). Delivers to the configured recipient email, falling back to the post author's account email. Authenticated author comments never trigger self-notifications.
-- **Visitor Reply Notifications**: When a reply is approved and the parent comment is also in approved status, the original commenter is notified. Unapproved or quarantined email addresses are never messaged.
+- **Visitor Reply Notifications**: When a reply is approved and the parent comment is also in approved status, the original commenter is notified. Unapproved or quarantined email addresses are never messaged. A held reply also notifies when it is approved later (once).
 - **Deduplication**: Delivery receipts are recorded under `/plugins/.data/comment2mailgun/sent.json` (retained for 7 days), preventing duplicate dispatches during transient worker retries.
 
 ---

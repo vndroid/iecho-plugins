@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+* (Fixed) A reply held for moderation now notifies the person replied to once it is approved in the admin console; before, nobody was told.
+
 ## v1.0.3 - *2026-12-10*
 
 * (Note) Now released from the iecho-plugins repository and built with Go 1.27; the build and install paths in the README follow the new layout;

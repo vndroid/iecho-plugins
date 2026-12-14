@@ -9,7 +9,7 @@ api = 1
 requires = ">=1.2.14"
 command = "comment2mailgun"
 hooks = ["admin_banner", "validate_settings", "test_settings"]
-events = ["comment_submitted"]
+events = ["comment_submitted", "comment_status_changed"]
 
 [[settings]]
 key = "key"
