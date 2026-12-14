@@ -1,12 +1,12 @@
 # Comment2MailGun as a plugin (docs/PLUGINS.md in the iEcho repository): emails about new comments through MailGun.
 id = "comment2mailgun"
 name = "Comment2MailGun"
-version = "1.0.3"
+version = "1.0.4"
 author = "Pain"
 description = "邮件通知插件，用 MailGun 发送评论与回复提醒"
 homepage = "https://github.com/vndroid"
 api = 1
-requires = ">=1.2.14"
+requires = ">=2.2.3"
 command = "comment2mailgun"
 hooks = ["admin_banner", "validate_settings", "test_settings"]
 events = ["comment_submitted", "comment_status_changed"]
