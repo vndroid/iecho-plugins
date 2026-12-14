@@ -99,11 +99,19 @@ given a new version and tag.
 
 ## Releasing a plugin version
 
-1. After changing a plugin, raise `version` in `<id>/plugin.toml`; update `api` and `requires` when the
-   protocol or the host requirement changes;
-2. Add a `## vX.Y.Z - *YYYY-MM-DD*` section at the top of `<id>/CHANGELOG*.md` (all five languages), with
-   entries written as `* (Category) …;`; the workflow fails if the English one lacks it;
-3. Commit, then tag that commit and push the tag:
+While changing a plugin, leave version numbers alone: `version` and `requires` in `<id>/plugin.toml`,
+and the version, compatibility and package file name in its README, keep describing the released
+version. Record the change under a `## Unreleased` section at the top of `<id>/CHANGELOG*.md` (all five
+languages; `## 未发布` in zh-CN and zh-SG, `## 未發布` in zh-TW, `## 未發佈` in zh-HK), with entries written
+as `* (Category) …;`. Versions change only when releasing:
+
+1. Raise `version` in `<id>/plugin.toml`, update `api` and `requires` when the protocol or the host
+   requirement changes, and update the README to match;
+2. Rename the unreleased section of `<id>/CHANGELOG*.md` to `## vX.Y.Z - *YYYY-MM-DD*`; the workflow
+   fails if the English one lacks it;
+3. Commit this as one commit per plugin, titled `chore(<id>): 发布 X.Y.Z`, whose body lists all the
+   changes in this release since the previous one;
+4. Tag that commit and push the tag:
    `git tag -s plugin/<id>/vX.Y.Z -m plugin/<id>/vX.Y.Z && git push origin plugin/<id>/vX.Y.Z`.
 
 The `release-plugins` workflow then checks that the tag's id and version match `plugin.toml`, tests the

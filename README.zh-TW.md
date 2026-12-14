@@ -89,10 +89,14 @@ sdk.Main(sdk.Plugin{
 
 ## 發布外掛版本
 
-1. 修改外掛後，提高 `<id>/plugin.toml` 的 `version`；協定或外掛服務要求變更時同步修改 `api`、`requires`；
-2. 在 `<id>/CHANGELOG*.md`（五種語言）頂端加上 `## vX.Y.Z - *YYYY-MM-DD*` 小節，項目格式為
-   `* （分類）……；`；英文版缺少該小節時工作流程會失敗；
-3. 提交後為該提交加上標籤並推送：`git tag -s plugin/<id>/vX.Y.Z -m plugin/<id>/vX.Y.Z && git push origin plugin/<id>/vX.Y.Z`。
+修改外掛時不改版本號：`<id>/plugin.toml` 的 `version`、`requires`，以及說明中的版本、相容性和安裝套件檔名，
+都維持已發布版本的內容。變更記在 `<id>/CHANGELOG*.md`（五種語言）頂端的未發布小節（英文 `## Unreleased`，
+zh-CN、zh-SG `## 未发布`，zh-TW `## 未發布`，zh-HK `## 未發佈`），項目格式為 `* （分類）……；`。版本號只在發布時修改：
+
+1. 提高 `<id>/plugin.toml` 的 `version`，協定或外掛服務要求變更時同步修改 `api`、`requires`，說明隨之更新；
+2. 將 `<id>/CHANGELOG*.md` 的未發布小節改為 `## vX.Y.Z - *YYYY-MM-DD*`；英文版缺少該小節時工作流程會失敗；
+3. 每個外掛單獨提交一次，標題為 `chore(<id>): 发布 X.Y.Z`，內文彙整列出自上一版以來本次發布的全部變更；
+4. 為該提交加上標籤並推送：`git tag -s plugin/<id>/vX.Y.Z -m plugin/<id>/vX.Y.Z && git push origin plugin/<id>/vX.Y.Z`。
 
 推送標籤後，`release-plugins` 工作流程會核對標籤中的 id、版本與 `plugin.toml` 一致，測試 SDK 與該外掛，
 編譯 Linux amd64、arm64 兩種架構的套件，上傳到同名 GitHub Release，並附上 `<id>-<版本>-SHA256SUMS`

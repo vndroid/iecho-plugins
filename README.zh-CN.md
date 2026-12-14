@@ -88,10 +88,14 @@ sdk.Main(sdk.Plugin{
 
 ## 发布插件版本
 
-1. 修改插件后，提高 `<id>/plugin.toml` 的 `version`；协议或插件服务要求变化时同步改 `api`、`requires`；
-2. 在 `<id>/CHANGELOG*.md`（五种语言）顶部加上 `## vX.Y.Z - *YYYY-MM-DD*` 小节，条目格式为
-   `* （分类）……；`；英文版缺少该小节时 workflow 失败；
-3. 提交后给该提交打标签并推送：`git tag -s plugin/<id>/vX.Y.Z -m plugin/<id>/vX.Y.Z && git push origin plugin/<id>/vX.Y.Z`。
+修改插件时不改版本号：`<id>/plugin.toml` 的 `version`、`requires`，以及说明里的版本、适用版本和安装包文件名，
+都保持为已发布版本的内容。改动记在 `<id>/CHANGELOG*.md`（五种语言）顶部的未发布小节（英文 `## Unreleased`，
+zh-CN、zh-SG `## 未发布`，zh-TW `## 未發布`，zh-HK `## 未發佈`），条目格式为 `* （分类）……；`。版本号只在发布时改：
+
+1. 提高 `<id>/plugin.toml` 的 `version`，协议或插件服务要求变化时同步改 `api`、`requires`，说明随之更新；
+2. 把 `<id>/CHANGELOG*.md` 的未发布小节改为 `## vX.Y.Z - *YYYY-MM-DD*`；英文版缺少该小节时 workflow 失败；
+3. 每个插件单独提交一次，标题为 `chore(<id>): 发布 X.Y.Z`，正文汇总列出自上一版以来本次发布的全部变化；
+4. 给该提交打标签并推送：`git tag -s plugin/<id>/vX.Y.Z -m plugin/<id>/vX.Y.Z && git push origin plugin/<id>/vX.Y.Z`。
 
 推送标签后，`release-plugins` workflow 核对标签中的 id、版本与 `plugin.toml` 一致，测试 SDK 与该插件，
 编译 Linux amd64、arm64 两种架构的包，上传到同名 GitHub Release，另附 `<id>-<版本>-SHA256SUMS` 校验清单。
