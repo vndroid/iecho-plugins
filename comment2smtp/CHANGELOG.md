@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## v0.1.3 - *2026-12-13*
 
-* (Fixed) A reply held for moderation now notifies the person replied to once it is approved in the admin console; before, nobody was told.
+* (Fixed) A reply held for moderation now notifies the person replied to once it is approved in the admin console; before, nobody was told. Needs iEcho 2.2.3 or later;
 
 ## v0.1.2 - *2026-12-10*
 

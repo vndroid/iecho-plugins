@@ -1,12 +1,12 @@
 # SMTP notifications using the existing comment event protocol.
 id = "comment2smtp"
 name = "Comment2SMTP"
-version = "0.1.2"
+version = "0.1.3"
 author = "Pain"
 description = "邮件通知插件，用 SMTP 发送评论与回复提醒"
 homepage = "https://github.com/vndroid"
 api = 1
-requires = ">=1.2.17"
+requires = ">=2.2.3"
 command = "comment2smtp"
 hooks = ["admin_banner", "validate_settings", "test_settings"]
 events = ["comment_submitted", "comment_status_changed"]
