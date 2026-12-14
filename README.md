@@ -23,9 +23,7 @@ meet them is listed under unloadable plugins. Both are also stated at the end of
 check them against your iEcho before downloading.
 
 Versions released before this repository existed (HelloWorld, Comment2MailGun and Comment2Telegram 1.0.2
-and earlier, Comment2SMTP 0.1.1 and earlier) remain in the iEcho repository's releases, with the same
-`plugin/<id>/vX.Y.Z` tags and download URLs. The iEcho repository is private, so downloading them needs a
-GitHub token that can read it.
+and earlier, Comment2SMTP 0.1.1 and earlier) are no longer offered for download.
 
 ## Download and install
 

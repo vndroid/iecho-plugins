@@ -20,8 +20,7 @@
 与部署的 iEcho 匹配。
 
 本仓库建立之前发布的版本（HelloWorld、Comment2MailGun、Comment2Telegram 1.0.2 及以前，Comment2SMTP
-0.1.1 及以前）仍在 iEcho 仓库的 Release 中，标签同样是 `plugin/<id>/vX.Y.Z`，下载地址不变；iEcho 仓库是
-私有的，下载需要能读取它的 GitHub Token。
+0.1.1 及以前）不再提供下载。
 
 ## 下载与安装
 
