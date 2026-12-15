@@ -17,6 +17,8 @@ var templates embed.FS
 var (
 	field    = regexp.MustCompile(`\{(\w+)\}`)
 	statuses = map[string]string{"approved": "通过", "waiting": "待审", "spam": "垃圾"}
+	// actions is {action} in a subject: what happened, by the kind of email.
+	actions = map[string]string{"owner": "新评论", "guest": "回复", "edited": "修改"}
 )
 
 func escapeText(value string) string {
@@ -67,7 +69,16 @@ func message(ctx context.Context, s *settings, e *event, d delivery) (string, st
 		"time":        time.Unix(c.CreatedAt, 0).In(zone).Format("2006-01-02 15:04:05"),
 	}
 	name, subject := "owner.html", s.TitleOwner
-	if d.Kind == "guest" {
+	switch d.Kind {
+	case "edited":
+		// Who edited it stays out: an account's name may be the one it signs in with.
+		name, subject = "edited.html", s.TitleGuest
+		values["time"] = time.Now().In(zone).Format("2006-01-02 15:04:05")
+		values["previous"] = escapeText(e.Previous.Body)
+		values["current"] = escapeText(c.Body)
+		values["yiyanBody"] = ""
+		values["yiyanFrom"] = ""
+	case "guest":
 		name, subject = "guest.html", s.TitleGuest
 		text, from := "", ""
 		values["originAuthor"] = html.EscapeString(e.Parent.Author)
@@ -75,7 +86,7 @@ func message(ctx context.Context, s *settings, e *event, d delivery) (string, st
 		values["myComment"] = escapeText(e.Parent.Body)
 		values["yiyanBody"] = html.EscapeString(text)
 		values["yiyanFrom"] = html.EscapeString(from)
-	} else {
+	default:
 		status := statuses[c.Status]
 		if status == "" {
 			status = c.Status
@@ -89,6 +100,8 @@ func message(ctx context.Context, s *settings, e *event, d delivery) (string, st
 	if err != nil {
 		return "", "", err
 	}
-	subject = strings.Join(strings.Fields(fill(subject, map[string]string{"site": e.Site.Title, "title": e.Target.Title})), " ")
+	subject = strings.Join(strings.Fields(fill(subject, map[string]string{
+		"site": e.Site.Title, "title": e.Target.Title, "action": actions[d.Kind],
+	})), " ")
 	return subject, fill(string(template), values), nil
 }

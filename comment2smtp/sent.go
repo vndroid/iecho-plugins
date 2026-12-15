@@ -87,7 +87,8 @@ func (l *sentLog) limited(s *settings, d delivery) string {
 				guests++
 			}
 		}
-		if d.Kind == "guest" && e.Kind == "guest" && s.GuestInterval > 0 &&
+		// Reply and edit notices each keep their own interval, so an edit does not hold a reply back.
+		if d.Kind != "owner" && e.Kind == d.Kind && s.GuestInterval > 0 &&
 			e.At >= now-int64(s.GuestInterval) && sameMail(e.To, d.To) {
 			interval = true
 		}
@@ -95,10 +96,12 @@ func (l *sentLog) limited(s *settings, d delivery) string {
 	switch {
 	case s.SiteHourly > 0 && hour >= s.SiteHourly:
 		return "全站每小时发信额度已用尽"
-	case d.Kind != "guest":
+	case d.Kind == "owner":
 		return ""
 	case interval:
 		return "同一邮箱通知间隔内已发送过"
+	case d.Kind != "guest":
+		return ""
 	case s.SourceHourly > 0 && guests >= s.SourceHourly:
 		return "该来源每小时访客通知额度已用尽"
 	}

@@ -236,6 +236,9 @@ func wireMessage(ctx context.Context, s *settings, e *event, d delivery, identit
 	fmt.Fprintf(&out, "Message-ID: <%x@%s>\r\n", key, s.FromAddress[strings.LastIndexByte(s.FromAddress, '@')+1:])
 	fmt.Fprintf(&out, "MIME-Version: 1.0\r\nContent-Type: multipart/alternative; boundary=%q\r\n\r\n", boundary)
 	text := fmt.Sprintf("%s\n%s\n%s: %s\n%s\n", e.Site.Title, e.Target.Title, e.Comment.Author, e.Comment.Body, e.Comment.Permalink)
+	if d.Kind == "edited" {
+		text = fmt.Sprintf("%s\n%s\n修改前：%s\n修改后：%s\n%s\n", e.Site.Title, e.Target.Title, e.Previous.Body, e.Comment.Body, e.Comment.Permalink)
+	}
 	for _, part := range []struct{ kind, body string }{{"plain", text}, {"html", body}} {
 		fmt.Fprintf(&out, "--%s\r\nContent-Type: text/%s; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n", boundary, part.kind)
 		encoded := base64.StdEncoding.EncodeToString([]byte(part.body))

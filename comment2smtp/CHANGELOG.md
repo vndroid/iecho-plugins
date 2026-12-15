@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+* (Added) A new setting, "评论被修改时，发邮件通知评论者" (off by default), emails a commenter the text before and after when an approved comment's text is edited in the admin console or over XML-RPC; edits to only the name, email, URL or date, and edits by the commenter themselves, send nothing, and the email does not name who edited it. It uses the visitor subject, "访客接收邮件标题". Needs an iEcho version with the `comment_edited` event;
+* (Added) Email subjects take a new variable, `{action}`: "回复" in a reply notice, "修改" in an edit notice and "新评论" in the owner's notice;
+* (Note) The default of "访客接收邮件标题" is now "[{site}]:您在《{title}》的评论被{action}", so the default reply subject reads "…的评论被回复" instead of "…的评论有了回复". A visitor subject the site has changed stays as it is, and edit notices use it too: add `{action}` to it, or edit emails keep a subject that speaks of a reply;
+
 ## v0.1.3 - *2026-12-13*
 
 * (Fixed) A reply held for moderation now notifies the person replied to once it is approved in the admin console; before, nobody was told. Needs iEcho 2.2.3 or later;

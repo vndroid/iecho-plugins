@@ -21,6 +21,8 @@ Dispatches comment and reply email notifications via standard SMTP, eliminating 
 
 - **Author Alerts**: Controlled by "Approved / Pending / Spam" switches (defaulting to the first two). Delivers to the designated recipient or the post author's account email.
 - **Visitor Reply Alerts**: Sent only when both the reply and the parent comment are approved. Unapproved or spam addresses are never messaged. A held reply also notifies when it is approved later (once).
+- **Comment Edit Alerts** (off by default): When an approved comment's text is edited in the admin console or over XML-RPC, its author receives the text before and after the change. Edits to only the name, email, URL or date, and edits by the commenter themselves, send nothing; one address gets at most one edit alert per notification interval.
+- **Subject Variables**: Subjects take `{site}`, `{title}` and `{action}`. The visitor subject serves both reply and edit notices, with `{action}` as 回复 or 修改; in the owner subject `{action}` is 新评论.
 - **Deduplication**: Receipts are persisted under `/plugins/.data/comment2smtp/sent.json` (retained for 7 days) and indexed by site, delivery ID, category, and recipient address.
 - **Fault Recovery**: Transient network anomalies and SMTP 4xx errors retry up to 4 times (1, 5, and 30-minute intervals). Permanent 5xx errors are marked as explicit failures without retries.
 

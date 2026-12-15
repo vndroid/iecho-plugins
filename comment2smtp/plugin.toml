@@ -9,7 +9,7 @@ api = 1
 requires = ">=2.2.3"
 command = "comment2smtp"
 hooks = ["admin_banner", "validate_settings", "test_settings"]
-events = ["comment_submitted", "comment_status_changed"]
+events = ["comment_submitted", "comment_status_changed", "comment_edited"]
 
 [[settings]]
 key = "host"
@@ -98,6 +98,14 @@ label = "评论被回复时，发邮件通知评论者"
 default = true
 
 [[settings]]
+key = "notify_edited"
+type = "bool"
+labels = ["关闭", "开启"]
+label = "评论被修改时，发邮件通知评论者"
+default = false
+help = "后台或 XML-RPC 修改了评论正文时，把修改前后的内容发给评论者；只改昵称、邮箱、网址或时间不发送。只针对已通过的评论，评论者自己修改时不发送。"
+
+[[settings]]
 key = "notify_self"
 type = "bool"
 labels = ["关闭", "开启"]
@@ -133,13 +141,15 @@ type = "text"
 label = "博主接收邮件标题"
 default = "[{site}]:《{title}》有新的评论"
 max_length = 150
+help = "可用变量：`{site}` 站点名称，`{title}` 文章标题，`{action}` 在这里是“新评论”。"
 
 [[settings]]
 key = "title_guest"
 type = "text"
 label = "访客接收邮件标题"
-default = "[{site}]:您在《{title}》的评论有了回复"
+default = "[{site}]:您在《{title}》的评论被{action}"
 max_length = 150
+help = "同时用于回复提醒和评论修改提醒。可用变量：`{site}` 站点名称，`{title}` 文章标题，`{action}` 在回复提醒中是“回复”，在修改提醒中是“修改”。"
 
 [[settings]]
 key = "guest_interval"
@@ -148,7 +158,7 @@ label = "同一邮箱通知间隔（秒）"
 default = 600
 min = 0
 max = 86400
-help = "同一邮箱在该时间内最多收到一封回复通知，0 表示不限。访客邮箱未经验证，这能防止有人冒用邮箱借本站刷邮件。"
+help = "同一邮箱在该时间内最多收到一封回复通知（修改提醒另计一封），0 表示不限。访客邮箱未经验证，这能防止有人冒用邮箱借本站刷邮件。"
 
 [[settings]]
 key = "site_hourly"
