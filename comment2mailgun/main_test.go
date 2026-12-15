@@ -168,7 +168,7 @@ func TestOwnerAndVisitorEmailsAreRenderedAndSent(t *testing.T) {
 		t.Fatalf("owner headers: %v", owner)
 	}
 	for _, want := range []string{"First &lt;b&gt;comment&lt;/b&gt;<br>", "Hello &lt;World&gt;", "#comment-10",
-		"/admin/manage/comments/", "Guest &lt;i&gt;", "2023-11-15 06:13:20", "通过"} {
+		"/admin/manage/comments/", "Guest &lt;i&gt;", "2023-11-15 06:13:20 (UTC+08:00)", "通过"} {
 		if !strings.Contains(owner.Get("html"), want) {
 			t.Fatalf("owner html lacks %q", want)
 		}
