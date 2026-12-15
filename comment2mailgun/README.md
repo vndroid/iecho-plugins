@@ -14,6 +14,7 @@ When a new comment (public submission, XML-RPC comment, or admin reply) is commi
 
 - **Author Notifications**: Triggered according to comment status switches ("Approved / Pending / Spam", defaulting to the first two). Delivers to the configured recipient email, falling back to the post author's account email. Authenticated author comments never trigger self-notifications.
 - **Visitor Reply Notifications**: When a reply is approved and the parent comment is also in approved status, the original commenter is notified. Unapproved or quarantined email addresses are never messaged. A held reply also notifies when it is approved later (once).
+- **Comment Edit Notifications** (off by default): When an approved comment's text is edited in the admin console or over XML-RPC, its author receives the text before and after the change. Edits to only the name, email, URL or date, and edits by the commenter themselves, send nothing; one address gets at most one edit notice per notification interval.
 - **Deduplication**: Delivery receipts are recorded under `/plugins/.data/comment2mailgun/sent.json` (retained for 7 days), preventing duplicate dispatches during transient worker retries.
 
 ---
@@ -31,7 +32,7 @@ Enforces persistent throttling calculated over rolling 24-hour delivery windows:
 
 Configure under **Console → Plugins → Comment2MailGun**:
 - **Test Configuration**: Verifies API credentials by triggering a test message in Mailgun test mode (`o:testmode`), validating regional routing (`api.mailgun.net` vs `api.eu.mailgun.net`) without sending billable emails.
-- **Template Variables**: Supports `{site}` and `{title}` in subject lines. Commenter nicknames are safely escaped. Includes optional Hitokoto quote integration (5s timeout).
+- **Subject Variables**: Subjects take `{site}`, `{title}` and `{action}`. The visitor subject serves both reply and edit notices, with `{action}` as 回复 or 修改; in the owner subject `{action}` is 新评论. Commenter nicknames are safely escaped. Includes optional Hitokoto quote integration (5s timeout).
 
 ---
 

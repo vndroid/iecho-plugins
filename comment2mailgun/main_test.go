@@ -59,7 +59,7 @@ func setup(t *testing.T, changes map[string]any) (*fakeMailGun, http.Handler) {
 		"from_address": "no-reply@mg.example.com", "sender_name": "评论提醒", "owner_mail": "owner@example.com",
 		"notify_owner": true, "notify_guest": true, "notify_self": false,
 		"owner_approved": true, "owner_waiting": true, "owner_spam": false,
-		"title_owner": "[{site}]:《{title}》有新的评论", "title_guest": "[{site}]:您在《{title}》的评论有了回复",
+		"title_owner": "[{site}]:《{title}》有新的评论", "title_guest": "[{site}]:您在《{title}》的评论被{action}",
 		"guest_interval": 600, "site_hourly": 200, "source_hourly": 20,
 	}
 	for key, value := range changes {
@@ -184,7 +184,7 @@ func TestOwnerAndVisitorEmailsAreRenderedAndSent(t *testing.T) {
 		t.Fatalf("a reply goes to the owner and the visitor: %d", len(fake.sent))
 	}
 	guest := fake.sent[2]
-	if guest.Get("to") != "reader@example.com" || guest.Get("subject") != "[Test Site]:您在《Hello <World>》的评论有了回复" {
+	if guest.Get("to") != "reader@example.com" || guest.Get("subject") != "[Test Site]:您在《Hello <World>》的评论被回复" {
 		t.Fatalf("guest headers: %v", guest)
 	}
 	for _, want := range []string{"{mail}", "一句话", "A reply", "First &lt;b&gt;comment"} {
@@ -394,5 +394,83 @@ func TestAHeldReplyNotifiesTheVisitorOnceItIsApproved(t *testing.T) {
 	moderated("23", "waiting", "approved")
 	if count() != 2 {
 		t.Fatalf("approving again sent the reply twice: %d", count())
+	}
+}
+
+// edited is a comment_edited event for comment 5, delivered with event id.
+func edited(t *testing.T, h http.Handler, id, status string, byAuthor bool) {
+	t.Helper()
+	var body map[string]any
+	_ = json.Unmarshal([]byte(submitted(5, status, "ann@example.com", "new <b>text</b>", nil, nil)), &body)
+	body["previous"] = map[string]any{"body": "old words"}
+	body["editor"] = map[string]any{"id": 1, "name": "admin-login", "by_comment_author": byAuthor}
+	raw, _ := json.Marshal(body)
+	request := httptest.NewRequest("POST", "/events/comment_edited", strings.NewReader(string(raw)))
+	request.Header.Set("X-IEcho-Event-Id", id)
+	request.Header.Set("X-IEcho-Site-Id", "test-site")
+	request.Header.Set("X-IEcho-Event-Version", "1")
+	request.Header.Set("X-IEcho-Event-Time", "1700000000")
+	response := httptest.NewRecorder()
+	h.ServeHTTP(response, request)
+	if response.Code != 200 {
+		t.Fatalf("edited %s: %d %s", id, response.Code, response.Body.String())
+	}
+}
+
+func TestAnEditedCommentTellsItsAuthorWhatChanged(t *testing.T) {
+	// Off unless asked for: Typecho never sent such a notice.
+	fake, h := setup(t, nil)
+	edited(t, h, "30", "approved", false)
+	if len(fake.sent) != 0 {
+		t.Fatalf("sent while off: %d", len(fake.sent))
+	}
+	fake, h = setup(t, map[string]any{"notify_edited": true})
+	edited(t, h, "31", "approved", false)
+	if len(fake.sent) != 1 {
+		t.Fatalf("sent %d", len(fake.sent))
+	}
+	mail := fake.sent[0]
+	if mail.Get("to") != "ann@example.com" || mail.Get("subject") != "[Test Site]:您在《Hello <World>》的评论被修改" {
+		t.Fatalf("to %q subject %q", mail.Get("to"), mail.Get("subject"))
+	}
+	html := mail.Get("html")
+	for _, want := range []string{"修改前：", "old words", "修改后：", "new &lt;b&gt;text&lt;/b&gt;", "的评论已被修改"} {
+		if !strings.Contains(html, want) {
+			t.Fatalf("html lacks %q", want)
+		}
+	}
+	// The editor's account name may be the one it signs in with.
+	if strings.Contains(html, "admin-login") || strings.Contains(html, "{") {
+		t.Fatalf("html shows the editor or an unfilled field")
+	}
+	// A waiting comment's address nobody has looked at; an author editing their own words knows.
+	edited(t, h, "32", "waiting", false)
+	edited(t, h, "33", "approved", true)
+	// A second edit within the interval is held back, but a reply notice to the same address is not.
+	edited(t, h, "34", "approved", false)
+	if len(fake.sent) != 1 {
+		t.Fatalf("sent %d after waiting, own and repeated edits", len(fake.sent))
+	}
+	parent := parentComment{"id": 5, "status": "approved", "author": "Ann", "mail": "ann@example.com", "body": "x"}
+	if code, body := do(h, "POST", "/events/comment_submitted", submitted(6, "approved", "bob@example.com", "reply", parent, nil)); code != 200 {
+		t.Fatalf("reply %d %s", code, body)
+	}
+	if got := fake.sent[len(fake.sent)-1].Get("to"); got != "ann@example.com" || len(fake.sent) != 3 {
+		t.Fatalf("after the reply: %d emails, last to %s", len(fake.sent), got)
+	}
+}
+
+func TestActionNamesWhatHappenedInEverySubject(t *testing.T) {
+	fake, h := setup(t, map[string]any{"title_owner": "[{site}]:《{title}》有{action}", "title_guest": "您在《{title}》的评论有了{action}"})
+	parent := parentComment{"id": 40, "status": "approved", "author": "Reader", "mail": "reader@example.com", "url": "", "body": "First"}
+	do(h, "POST", "/events/comment_submitted", submitted(41, "approved", "other@example.com", "A reply", parent, nil))
+	if len(fake.sent) != 2 {
+		t.Fatalf("sent %d", len(fake.sent))
+	}
+	if got := fake.sent[0].Get("subject"); got != "[Test Site]:《Hello <World>》有新评论" {
+		t.Fatalf("owner subject %q", got)
+	}
+	if got := fake.sent[1].Get("subject"); got != "您在《Hello <World>》的评论有了回复" {
+		t.Fatalf("guest subject %q", got)
 	}
 }

@@ -34,6 +34,7 @@ type settings struct {
 	OwnerMail     string `json:"owner_mail"`
 	NotifyOwner   bool   `json:"notify_owner"`
 	NotifyGuest   bool   `json:"notify_guest"`
+	NotifyEdited  bool   `json:"notify_edited"`
 	NotifySelf    bool   `json:"notify_self"`
 	OwnerApproved bool   `json:"owner_approved"`
 	OwnerWaiting  bool   `json:"owner_waiting"`
@@ -178,7 +179,7 @@ func adminBanner(ctx context.Context, payload json.RawMessage) (any, error) {
 	}, nil
 }
 
-// event is comment_submitted or comment_status_changed as the backend sends it (docs/PLUGINS.md in the iEcho repository).
+// event is comment_submitted, comment_status_changed or comment_edited as the backend sends it (docs/PLUGINS.md in the iEcho repository).
 type event struct {
 	Site struct {
 		Title            string `json:"title"`
@@ -202,6 +203,14 @@ type event struct {
 	Parent *comment `json:"parent"`
 	// Before is the old status in comment_status_changed, and empty in comment_submitted.
 	Before string `json:"before"`
+	// Previous is the old text in comment_edited, and nil in the others.
+	Previous *struct {
+		Body string `json:"body"`
+	} `json:"previous"`
+	// Editor is who edited the comment in comment_edited; nil when the backend could not tell.
+	Editor *struct {
+		ByCommentAuthor bool `json:"by_comment_author"`
+	} `json:"editor"`
 }
 
 type comment struct {
@@ -212,7 +221,7 @@ type comment struct {
 	Body   string `json:"body"`
 }
 
-// An email to send: to the owner, or to the visitor replied to.
+// An email to send: to the owner, to the visitor replied to, or to the one whose comment was edited.
 type delivery struct {
 	Kind   string
 	To     string
@@ -226,6 +235,9 @@ func sameMail(first, second string) bool {
 
 // recipients is the original's rules: who hears about this comment.
 func recipients(s *settings, e *event) []delivery {
+	if e.Previous != nil {
+		return editedRecipients(s, e)
+	}
 	c := e.Comment
 	var out []delivery
 	wanted := map[string]bool{"approved": s.OwnerApproved, "waiting": s.OwnerWaiting, "spam": s.OwnerSpam}
@@ -247,6 +259,18 @@ func recipients(s *settings, e *event) []delivery {
 		out = append(out, delivery{Kind: "guest", To: p.Mail, Source: c.Source})
 	}
 	return out
+}
+
+// editedRecipients is who hears that a comment's text was edited: its author, about an
+// approved comment someone else changed. Waiting or spam comments carry addresses nobody has
+// looked at.
+func editedRecipients(s *settings, e *event) []delivery {
+	c := e.Comment
+	if !s.NotifyEdited || c.Status != "approved" || !validMail(c.Mail) ||
+		(e.Editor != nil && e.Editor.ByCommentAuthor) {
+		return nil
+	}
+	return []delivery{{Kind: "edited", To: c.Mail}}
 }
 
 // commentEvent sends what is due and not yet sent: a retry skips the emails that went out.
@@ -319,6 +343,7 @@ func plugin() sdk.Plugin {
 		Events: map[string]sdk.Event{
 			"comment_submitted":      commentEvent,
 			"comment_status_changed": commentEvent,
+			"comment_edited":         commentEvent,
 		},
 	}
 }
