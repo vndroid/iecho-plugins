@@ -35,6 +35,7 @@ type settings struct {
 	OwnerApproved bool   `json:"owner_approved"`
 	OwnerWaiting  bool   `json:"owner_waiting"`
 	OwnerSpam     bool   `json:"owner_spam"`
+	Language      int    `json:"language"`
 	TitleOwner    string `json:"title_owner"`
 	TitleGuest    string `json:"title_guest"`
 	GuestInterval int    `json:"guest_interval"`
@@ -209,6 +210,9 @@ type comment struct {
 	Author string `json:"author"`
 	Mail   string `json:"mail"`
 	Body   string `json:"body"`
+	// Language is the browser language the comment was written in (en, zh-CN, zh-HK, zh-SG
+	// or zh-TW); empty when unknown, and absent before iEcho 2.3.0.
+	Language string `json:"language"`
 }
 
 // An email to send: to the owner, to the visitor replied to, or to the one whose comment was edited.
