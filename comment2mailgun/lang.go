@@ -4,7 +4,7 @@ import "encoding/base64"
 
 // languages are the email languages, in the order of the "博主邮件语言" choices. A tag is
 // also the folder of its templates: templates/<tag>/owner.html.
-var languages = []string{"zh-CN", "zh-SG", "zh-HK", "zh-TW", "en"}
+var languages = []string{"zh-CN", "zh-SG", "zh-HK", "zh-TW"}
 
 // words is what an email says outside its template, in one language.
 type words struct {
@@ -16,8 +16,6 @@ type words struct {
 	owner, guest string
 	// before and after label the two texts in the plain-text part of an edit notice.
 	before, after string
-	// quote adds a Hitokoto sentence, which is always Chinese.
-	quote bool
 }
 
 var vocabulary = map[string]words{
@@ -25,31 +23,25 @@ var vocabulary = map[string]words{
 		actions:  map[string]string{"owner": "新评论", "guest": "回复", "edited": "修改"},
 		statuses: map[string]string{"approved": "通过", "waiting": "待审", "spam": "垃圾"},
 		owner:    "[{site}]:《{title}》有新的评论", guest: "[{site}]:您在《{title}》的评论被{action}",
-		before: "修改前：", after: "修改后：", quote: true,
+		before: "修改前：", after: "修改后：",
 	},
 	"zh-SG": {
 		actions:  map[string]string{"owner": "新评论", "guest": "回复", "edited": "修改"},
 		statuses: map[string]string{"approved": "通过", "waiting": "待审", "spam": "垃圾"},
 		owner:    "[{site}]:《{title}》有新的评论", guest: "[{site}]:您在《{title}》的评论被{action}",
-		before: "修改前：", after: "修改后：", quote: true,
+		before: "修改前：", after: "修改后：",
 	},
 	"zh-HK": {
 		actions:  map[string]string{"owner": "新評論", "guest": "回覆", "edited": "修改"},
 		statuses: map[string]string{"approved": "已核准", "waiting": "待審核", "spam": "垃圾"},
 		owner:    "[{site}]:《{title}》有新的評論", guest: "[{site}]:您在《{title}》的評論被{action}",
-		before: "修改前：", after: "修改後：", quote: true,
+		before: "修改前：", after: "修改後：",
 	},
 	"zh-TW": {
 		actions:  map[string]string{"owner": "新留言", "guest": "回覆", "edited": "修改"},
 		statuses: map[string]string{"approved": "已核准", "waiting": "待審核", "spam": "垃圾"},
 		owner:    "[{site}]:《{title}》有新的留言", guest: "[{site}]:您在《{title}》的留言被{action}",
-		before: "修改前：", after: "修改後：", quote: true,
-	},
-	"en": {
-		actions:  map[string]string{"owner": "new comment", "guest": "replied to", "edited": "edited"},
-		statuses: map[string]string{"approved": "Approved", "waiting": "Pending", "spam": "Spam"},
-		owner:    "[{site}] New comment on “{title}”", guest: "[{site}] Your comment on “{title}” was {action}",
-		before: "Before: ", after: "After: ",
+		before: "修改前：", after: "修改後：",
 	},
 }
 

@@ -102,7 +102,7 @@ func message(ctx context.Context, s *settings, e *event, d delivery) (string, st
 	}
 	name := "owner.html"
 	text, from := "", ""
-	if d.Kind != "owner" && w.quote {
+	if d.Kind != "owner" {
 		text, from = line(ctx)
 	}
 	switch d.Kind {
