@@ -9,7 +9,7 @@ api = 1
 requires = ">=1.2.14"
 command = "comment2telegram"
 hooks = ["admin_banner", "validate_settings", "test_settings"]
-events = ["comment_submitted"]
+events = ["comment_submitted", "comment_status_changed", "comment_edited"]
 
 [[settings]]
 key = "bot_token"
@@ -64,6 +64,22 @@ labels = ["不推送", "推送"]
 label = "推送博主自己的评论"
 default = false
 help = "以文章作者账户登录发表的评论和回复。"
+
+[[settings]]
+key = "notify_status"
+type = "bool"
+labels = ["不推送", "推送"]
+label = "推送：评论状态变化"
+default = false
+help = "评论在已通过、待审核、垃圾之间切换时推送，如待审核评论在后台获得通过；适合多人管理评论的站点。"
+
+[[settings]]
+key = "notify_edited"
+type = "bool"
+labels = ["不推送", "推送"]
+label = "推送：评论正文被修改"
+default = false
+help = "评论正文在后台或通过 XML-RPC 被修改时推送修改者及修改前后的内容；只改昵称、邮箱、网址或时间不推送。"
 
 [[settings]]
 key = "silent"

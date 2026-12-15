@@ -8,7 +8,8 @@
 //
 // Comments arrive as comment_submitted events from the backend's task queue, which retries
 // them while Telegram or this program cannot be reached; a comment already sent is not sent
-// again (sent.go).
+// again (sent.go). When asked for, it also tells of a comment moved between approved, waiting
+// and spam (comment_status_changed) and of a comment's text edited (comment_edited).
 package main
 
 import (
@@ -33,6 +34,8 @@ type settings struct {
 	NotifyWaiting  bool   `json:"notify_waiting"`
 	NotifySpam     bool   `json:"notify_spam"`
 	NotifySelf     bool   `json:"notify_self"`
+	NotifyStatus   bool   `json:"notify_status"`
+	NotifyEdited   bool   `json:"notify_edited"`
 	Silent         bool   `json:"silent"`
 	APIBase        string `json:"api_base"`
 	Proxy          string `json:"proxy"`
@@ -169,7 +172,8 @@ func adminBanner(ctx context.Context, payload json.RawMessage) (any, error) {
 	}, nil
 }
 
-// event is the part of comment_submitted this plugin uses (docs/PLUGINS.md in the iEcho repository).
+// event is the part of comment_submitted, comment_status_changed and comment_edited this
+// plugin uses (docs/PLUGINS.md in the iEcho repository).
 type event struct {
 	Target struct {
 		Title string `json:"title"`
@@ -187,11 +191,31 @@ type event struct {
 	Parent *struct {
 		Author string `json:"author"`
 	} `json:"parent"`
+	// Before is the old status in comment_status_changed.
+	Before string `json:"before"`
+	// Previous is the old text and Editor who changed it, in comment_edited.
+	Previous *struct {
+		Body string `json:"body"`
+	} `json:"previous"`
+	Editor *struct {
+		Name string `json:"name"`
+	} `json:"editor"`
 }
 
-// wanted says why this comment is not sent, or "".
+// wanted says why this comment is not sent, or "". A status change or an edit has its own
+// switch; the status and self switches are about new comments.
 func wanted(s *settings, e *event) string {
 	c := e.Comment
+	switch {
+	case c.Kind != "comment":
+		return "引用不推送"
+	case e.Previous != nil && !s.NotifyEdited:
+		return "评论修改不推送"
+	case e.Before != "" && !s.NotifyStatus:
+		return "评论状态变化不推送"
+	case e.Previous != nil || e.Before != "":
+		return ""
+	}
 	statuses := map[string]bool{"approved": s.NotifyApproved, "waiting": s.NotifyWaiting, "spam": s.NotifySpam}
 	switch {
 	case c.Kind != "comment":
@@ -251,7 +275,11 @@ func plugin() sdk.Plugin {
 			"validate_settings": validateSettings,
 			"test_settings":     testSettings,
 		},
-		Events: map[string]sdk.Event{"comment_submitted": commentSubmitted},
+		Events: map[string]sdk.Event{
+			"comment_submitted":      commentSubmitted,
+			"comment_status_changed": commentSubmitted,
+			"comment_edited":         commentSubmitted,
+		},
 	}
 }
 

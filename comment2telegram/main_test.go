@@ -299,3 +299,76 @@ func TestDeliveryIdentityIsIndependentOfCommentAndSite(t *testing.T) {
 		t.Fatalf("distinct event/site suppressed: %d", len(fake.sent))
 	}
 }
+
+// withFields adds top-level fields to an event, as comment_status_changed and comment_edited carry.
+func withFields(raw string, fields map[string]any) string {
+	var event map[string]any
+	_ = json.Unmarshal([]byte(raw), &event)
+	for key, value := range fields {
+		event[key] = value
+	}
+	out, _ := json.Marshal(event)
+	return string(out)
+}
+
+func TestStatusChangesAndEditsArePushedOnlyWhenAskedFor(t *testing.T) {
+	moved := withFields(submitted(4, "approved", false, nil), map[string]any{"before": "waiting"})
+	edited := withFields(submitted(5, "approved", false, map[string]any{"body": "改过的 *话*"}), map[string]any{
+		"previous": map[string]any{"body": "原来的话"},
+		"editor":   map[string]any{"id": 1, "name": "Admin_1", "by_comment_author": false},
+	})
+	// Off by default: Typecho's original only pushed new comments.
+	fake, handler := setup(t, nil)
+	for path, reason := range map[string]string{
+		"/events/comment_status_changed": "评论状态变化不推送", "/events/comment_edited": "评论修改不推送",
+	} {
+		body := moved
+		if strings.HasSuffix(path, "edited") {
+			body = edited
+		}
+		if _, answer := do(handler, "POST", path, body); !strings.Contains(answer, reason) {
+			t.Fatalf("%s: %s", path, answer)
+		}
+	}
+	if len(fake.sent) != 0 {
+		t.Fatalf("sent while off: %d", len(fake.sent))
+	}
+	// On, whatever the new comments' switches say: spam is not pushed when new, but a move to it is.
+	fake, handler = setup(t, map[string]any{"notify_status": true, "notify_edited": true, "notify_spam": false})
+	do(handler, "POST", "/events/comment_status_changed", moved)
+	do(handler, "POST", "/events/comment_status_changed", withFields(submitted(6, "spam", false, nil), map[string]any{"before": "approved"}))
+	do(handler, "POST", "/events/comment_edited", edited)
+	if len(fake.sent) != 3 {
+		t.Fatalf("sent %d", len(fake.sent))
+	}
+	if text := fake.sent[0]["text"].(string); !strings.HasPrefix(text, "*评论状态变化：待审核 → 已通过* · [Hello \\(World\\)]") || !strings.Contains(text, "\n*Comment:* ") {
+		t.Fatalf("status change: %s", text)
+	}
+	if text := fake.sent[1]["text"].(string); !strings.HasPrefix(text, "*评论状态变化：已通过 → 垃圾*") {
+		t.Fatalf("to spam: %s", text)
+	}
+	want := strings.Join([]string{
+		`*评论被修改* · [Hello \(World\)](https://blog.example.com/archives/7/#comment-1)`,
+		`*Username:* Ann\_\(1\)`,
+		`*E\-mail:* ann\.b@example\.com`,
+		`*Edited by:* Admin\_1`,
+		`*Before:* 原来的话`,
+		`*After:* 改过的 \*话\*`,
+	}, "\n")
+	if text := fake.sent[2]["text"].(string); text != want {
+		t.Fatalf("edit:\n%s\nwant:\n%s", text, want)
+	}
+	// Trackbacks are left out here too.
+	if _, answer := do(handler, "POST", "/events/comment_edited", withFields(submitted(7, "approved", false, map[string]any{"kind": "trackback"}), map[string]any{"previous": map[string]any{"body": "x"}})); !strings.Contains(answer, "引用不推送") {
+		t.Fatalf("trackback: %s", answer)
+	}
+	// Two long texts share one message's room.
+	long := withFields(submitted(8, "approved", false, map[string]any{"body": strings.Repeat("新", 3000)}), map[string]any{
+		"previous": map[string]any{"body": strings.Repeat("旧", 3000)},
+	})
+	do(handler, "POST", "/events/comment_edited", long)
+	text := fake.sent[len(fake.sent)-1]["text"].(string)
+	if !strings.Contains(text, strings.Repeat("旧", 1500)+"…\n") || !strings.HasSuffix(text, strings.Repeat("新", 1500)+"…") || len([]rune(text)) > 4096 {
+		t.Fatalf("long edit is %d characters", len([]rune(text)))
+	}
+}

@@ -30,6 +30,7 @@ Comment: Comment Content
 
 - **Asynchronous Task Queue**: When a comment is committed, the backend enqueues a `comment_submitted` event, offloading delivery to the plugin daemon without adding latency to visitor submissions.
 - **Delivery Scopes**: Controlled via "Approved / Pending / Spam" status switches. Unapproved comments display a pending status tag in the message header.
+- **Status Changes and Edits** (off by default): "Push: comment status changes" pushes a comment moved between Approved, Pending and Spam, with the old and new status in the header (`comment_status_changed`); "Push: comment text edited" pushes who edited a comment's text, with the text before and after (`comment_edited`). Both are independent of the status switches above, which apply to new comments; trackbacks are never pushed.
 - **Thread & Topic Support**: Fully compatible with forum topics in Telegram supergroups via the optional **Topic ID** setting.
 - **Silent Delivery**: Supports a "Silent Push" toggle to deliver notifications without sound alerts.
 - **Proxy Support**: When `api.telegram.org` is restricted by network firewalls, configure an outbound SOCKS5 or HTTP/HTTPS proxy, or specify a custom Bot API endpoint.

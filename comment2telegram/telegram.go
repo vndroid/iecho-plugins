@@ -18,6 +18,25 @@ const bodyLimit = 3000
 
 var statusNames = map[string]string{"waiting": "待审核", "spam": "垃圾"}
 
+// changeNames names both sides of a status change, approved included.
+var changeNames = map[string]string{"approved": "已通过", "waiting": "待审核", "spam": "垃圾"}
+
+func changeName(status string) string {
+	if name := changeNames[status]; name != "" {
+		return name
+	}
+	return status
+}
+
+// clipTo cuts text to limit characters.
+func clipTo(text string, limit int) string {
+	body := []rune(strings.TrimSpace(text))
+	if len(body) > limit {
+		body = append(body[:limit], '…')
+	}
+	return string(body)
+}
+
 // MarkdownV2 needs these characters escaped outside entities.
 var markdown = strings.NewReplacer(
 	`\`, `\\`, "_", `\_`, "*", `\*`, "[", `\[`, "]", `\]`, "(", `\(`, ")", `\)`, "~", `\~`,
@@ -43,6 +62,15 @@ func message(e *event) string {
 	if name := statusNames[c.Status]; name != "" {
 		title += "（" + name + "）"
 	}
+	switch {
+	case e.Previous != nil:
+		title = "评论被修改"
+		if name := statusNames[c.Status]; name != "" {
+			title += "（" + name + "）"
+		}
+	case e.Before != "":
+		title = "评论状态变化：" + changeName(e.Before) + " → " + changeName(c.Status)
+	}
 	heading := "*" + escape(title) + "*"
 	if parts, err := url.Parse(c.Permalink); err == nil && (parts.Scheme == "https" || parts.Scheme == "http") {
 		post := e.Target.Title
@@ -50,10 +78,6 @@ func message(e *event) string {
 			post = c.Permalink
 		}
 		heading += " · [" + escape(post) + "](" + escapeURL(c.Permalink) + ")"
-	}
-	body := []rune(strings.TrimSpace(c.Body))
-	if len(body) > bodyLimit {
-		body = append(body[:bodyLimit], '…')
 	}
 	lines := []string{
 		heading,
@@ -63,7 +87,16 @@ func message(e *event) string {
 	if e.Parent != nil {
 		lines = append(lines, "*Reply to:* "+escape(e.Parent.Author))
 	}
-	lines = append(lines, "*Comment:* "+escape(string(body)))
+	if e.Previous != nil {
+		if e.Editor != nil && e.Editor.Name != "" {
+			lines = append(lines, "*Edited by:* "+escape(e.Editor.Name))
+		}
+		// Two long texts must still fit the 4096 characters of one message.
+		half := bodyLimit / 2
+		lines = append(lines, "*Before:* "+escape(clipTo(e.Previous.Body, half)), "*After:* "+escape(clipTo(c.Body, half)))
+		return strings.Join(lines, "\n")
+	}
+	lines = append(lines, "*Comment:* "+escape(clipTo(c.Body, bodyLimit)))
 	return strings.Join(lines, "\n")
 }
 

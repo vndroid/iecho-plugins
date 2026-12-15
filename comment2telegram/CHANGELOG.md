@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+* (Added) Two new settings, both off by default: "推送：评论状态变化" (push: comment status changes) pushes a comment moved between approved, pending and spam, with its old and new status; "推送：评论正文被修改" (push: comment text edited) pushes who edited a comment's text, with the text before and after. They do not depend on the status switches for new comments. Needs an iEcho version with the `comment_edited` event;
+
 ## v1.0.3 - *2026-12-10*
 
 * (Note) Now released from the iecho-plugins repository and built with Go 1.27; the build and install paths in the README follow the new layout;
