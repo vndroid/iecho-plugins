@@ -62,7 +62,7 @@ func TestEmailsFollowTheRecipientsBrowserLanguage(t *testing.T) {
 		{"edited", "zh-HK", nil, "[Test Site]:您在《Hello》的評論被修改", "修改後："},
 		{"edited", "", nil, "[Test Site]:您在《Hello》的评论被修改", `lang="zh-SG"`},
 		{"edited", "en", nil, "[Test Site]:您在《Hello》的评论被修改", `lang="zh-SG"`}, // no English yet
-		{"owner", "zh-TW", nil, "[Test Site]:《Hello》有新的評論", "狀態：已核准"},
+		{"owner", "zh-TW", nil, "[Test Site]:《Hello》有新的評論", "狀態：已通過"},
 	}
 	for _, c := range cases {
 		subject, body, err := message(context.Background(), s, languageEvent(t, c.comment, c.parent, c.kind == "edited"), delivery{Kind: c.kind})

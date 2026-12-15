@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+* (Improvement) Email wording follows each region's usage, as the iEcho admin console does: Hong Kong emails call an approved comment "已通過", Taiwan buttons read "檢視", and Singapore says "资讯";
+
 ## v0.2.0 - *2026-12-15*
 
 * (Added) A new setting, "评论被修改时，发邮件通知评论者" (off by default), emails a commenter the text before and after when an approved comment's text is edited in the admin console or over XML-RPC; edits to only the name, email, URL or date, and edits by the commenter themselves, send nothing, and the email does not name who edited it. It uses the visitor subject, "访客接收邮件标题". Needs iEcho 2.3.0 or later;
