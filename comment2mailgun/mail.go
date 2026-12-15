@@ -17,7 +17,7 @@ import (
 	"iecho.local/plugins/sdk"
 )
 
-//go:embed templates/*.html
+//go:embed templates
 var templates embed.FS
 
 var (
@@ -26,11 +26,8 @@ var (
 	hitokoto = "https://international.v1.hitokoto.cn/"
 	client   = &http.Client{Timeout: 15 * time.Second}
 	field    = regexp.MustCompile(`\{(\w+)\}`)
-	statuses = map[string]string{"approved": "通过", "waiting": "待审", "spam": "垃圾"}
 	// timeLayout is {time}: the site's local time with its UTC offset, such as 2026-12-15 21:32:53 (UTC+08:00).
 	timeLayout = "2006-01-02 15:04:05 (UTC-07:00)"
-	// actions is {action} in a subject: what happened, by the kind of email.
-	actions = map[string]string{"owner": "新评论", "guest": "回复", "edited": "修改"}
 )
 
 func escapeText(value string) string {
@@ -90,7 +87,10 @@ func message(ctx context.Context, s *settings, e *event, d delivery) (string, st
 		zone = time.UTC
 	}
 	c := e.Comment
+	tag := emailLanguage(s, e, d)
+	w := vocabulary[tag]
 	values := map[string]string{
+		"banner":      banner,
 		"site":        html.EscapeString(e.Site.Title),
 		"siteUrl":     escapeURL(e.Site.URL),
 		"title":       html.EscapeString(e.Target.Title),
@@ -100,27 +100,29 @@ func message(ctx context.Context, s *settings, e *event, d delivery) (string, st
 		"currentYear": strconv.Itoa(time.Now().In(zone).Year()),
 		"time":        time.Unix(c.CreatedAt, 0).In(zone).Format(timeLayout),
 	}
-	name, subject := "owner.html", s.TitleOwner
+	name := "owner.html"
+	text, from := "", ""
+	if d.Kind != "owner" && w.quote {
+		text, from = line(ctx)
+	}
 	switch d.Kind {
 	case "edited":
 		// Who edited it stays out: an account's name may be the one it signs in with.
-		name, subject = "edited.html", s.TitleGuest
-		text, from := line(ctx)
+		name = "edited.html"
 		values["time"] = time.Now().In(zone).Format(timeLayout)
 		values["previous"] = escapeText(e.Previous.Body)
 		values["current"] = escapeText(c.Body)
 		values["yiyanBody"] = html.EscapeString(text)
 		values["yiyanFrom"] = html.EscapeString(from)
 	case "guest":
-		name, subject = "guest.html", s.TitleGuest
-		text, from := line(ctx)
+		name = "guest.html"
 		values["originAuthor"] = html.EscapeString(e.Parent.Author)
 		values["repyComment"] = escapeText(c.Body)
 		values["myComment"] = escapeText(e.Parent.Body)
 		values["yiyanBody"] = html.EscapeString(text)
 		values["yiyanFrom"] = html.EscapeString(from)
 	default:
-		status := statuses[c.Status]
+		status := w.statuses[c.Status]
 		if status == "" {
 			status = c.Status
 		}
@@ -129,14 +131,14 @@ func message(ctx context.Context, s *settings, e *event, d delivery) (string, st
 		values["comment"] = escapeText(c.Body)
 		values["status"] = status
 	}
-	template, err := templates.ReadFile("templates/" + name)
+	template, err := templates.ReadFile("templates/" + tag + "/" + name)
 	if err != nil {
 		return "", "", err
 	}
-	subject = strings.Join(strings.Fields(fill(subject, map[string]string{
-		"site": e.Site.Title, "title": e.Target.Title, "action": actions[d.Kind],
+	title := strings.Join(strings.Fields(fill(subject(s, d.Kind, tag), map[string]string{
+		"site": e.Site.Title, "title": e.Target.Title, "action": w.actions[d.Kind],
 	})), " ")
-	return subject, fill(string(template), values), nil
+	return title, fill(string(template), values), nil
 }
 
 // send gives one email to MailGun. A refusal a retry cannot fix fails the event for good.
