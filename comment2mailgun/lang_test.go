@@ -38,9 +38,8 @@ func TestEveryLanguageHasEveryTemplateFilled(t *testing.T) {
 	unfilled := regexp.MustCompile(`\{\w+\}`)
 	for index, tag := range languages {
 		s := &settings{Language: index}
-		zh := ""
 		for _, kind := range []string{"owner", "guest", "edited"} {
-			subject, body, err := message(context.Background(), s, languageEvent(t, "", &zh, kind == "edited"), delivery{Kind: kind})
+			subject, body, err := message(context.Background(), s, languageEvent(t, tag, &tag, kind == "edited"), delivery{Kind: kind})
 			if err != nil {
 				t.Fatalf("%s %s: %v", tag, kind, err)
 			}
@@ -56,16 +55,17 @@ func TestEveryLanguageHasEveryTemplateFilled(t *testing.T) {
 
 func TestEmailsFollowTheRecipientsBrowserLanguage(t *testing.T) {
 	tw, unknown := "zh-TW", "fr"
-	s := &settings{Language: 4} // English for the owner and the unknown
+	s := &settings{Language: 4} // English for the owner; an unknown visitor gets zh-SG
 	cases := []struct {
 		kind, comment string
 		parent        *string
 		subject, says string
 	}{
 		{"guest", "", &tw, "[Test Site]:您在《Hello》的留言被回覆", "回覆時間："},
-		{"guest", "", &unknown, "[Test Site] Your comment on “Hello” was replied to", "Replied at: "},
+		{"guest", "", &unknown, "[Test Site]:您在《Hello》的评论被回复", `lang="zh-SG"`},
 		{"edited", "zh-HK", nil, "[Test Site]:您在《Hello》的評論被修改", "修改後："},
-		{"edited", "", nil, "[Test Site] Your comment on “Hello” was edited", "After:"},
+		{"edited", "", nil, "[Test Site]:您在《Hello》的评论被修改", `lang="zh-SG"`},
+		{"edited", "en", nil, "[Test Site] Your comment on “Hello” was edited", "After:"},
 		{"owner", "zh-TW", nil, "[Test Site] New comment on “Hello”", "Status: Approved"},
 	}
 	for _, c := range cases {

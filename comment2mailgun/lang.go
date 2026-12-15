@@ -2,7 +2,7 @@ package main
 
 import "encoding/base64"
 
-// languages are the email languages, in the order of the "默认邮件语言" choices. A tag is
+// languages are the email languages, in the order of the "博主邮件语言" choices. A tag is
 // also the folder of its templates: templates/<tag>/owner.html.
 var languages = []string{"zh-CN", "zh-SG", "zh-HK", "zh-TW", "en"}
 
@@ -70,12 +70,22 @@ var banner = func() string {
 	return "data:image/png;base64," + base64.StdEncoding.EncodeToString(raw)
 }()
 
-// emailLanguage is the language of one email: the browser language the recipient wrote their
-// comment in (iEcho 2.3.0 and later send it), else the "默认邮件语言" setting. The owner
-// wrote no comment here, so their email is always in the setting's language.
+// visitorFallback is the language of a visitor's email when theirs is not known: the backend
+// sends "" both for a language it does not support and for one it never saw, and so does an
+// iEcho before 2.3.0, which sends none.
+const visitorFallback = "zh-SG"
+
+// emailLanguage is the language of one email. A visitor's is the browser language they wrote
+// their comment in, else visitorFallback; the owner wrote no comment here, so theirs is the
+// "博主邮件语言" setting.
 func emailLanguage(s *settings, e *event, d delivery) string {
 	tag := ""
 	switch d.Kind {
+	case "owner":
+		if s.Language >= 0 && s.Language < len(languages) {
+			return languages[s.Language]
+		}
+		return languages[0]
 	case "guest":
 		if e.Parent != nil {
 			tag = e.Parent.Language
@@ -86,10 +96,7 @@ func emailLanguage(s *settings, e *event, d delivery) string {
 	if _, ok := vocabulary[tag]; ok {
 		return tag
 	}
-	if s.Language >= 0 && s.Language < len(languages) {
-		return languages[s.Language]
-	}
-	return languages[0]
+	return visitorFallback
 }
 
 // subject is the unfilled subject of one email in one language.

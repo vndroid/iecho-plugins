@@ -33,7 +33,7 @@ Enforces persistent throttling calculated over rolling 24-hour delivery windows:
 Configure under **Console → Plugins → Comment2MailGun**:
 - **Test Configuration**: Verifies API credentials by triggering a test message in Mailgun test mode (`o:testmode`), validating regional routing (`api.mailgun.net` vs `api.eu.mailgun.net`) without sending billable emails.
 - **Subject Variables**: Subjects take `{site}`, `{title}` and `{action}`. The visitor subject serves both reply and edit notices, with `{action}` as 回复 or 修改; in the owner subject `{action}` is 新评论. Commenter nicknames are safely escaped. Includes optional Hitokoto quote integration (5s timeout).
-- **Email Languages**: Templates come in Simplified Chinese, Singapore Simplified Chinese, Hong Kong and Taiwan Traditional Chinese, and English (`templates/<language>/`). Reply and edit notices go out in the browser language the recipient wrote their comment in (iEcho 2.3.0+); the owner's notice, and any email whose language is unknown, use the "默认邮件语言" setting. Subjects left at their defaults are translated; a subject the site has changed is used in every language, with `{action}` translated.
+- **Email Languages**: Templates come in Simplified Chinese, Singapore Simplified Chinese, Hong Kong and Taiwan Traditional Chinese, and English (`templates/<language>/`). Reply and edit notices go out in the browser language the recipient wrote their comment in (iEcho 2.3.0+); when that language is unsupported or unknown, they use Singapore Simplified Chinese. The owner's notice uses the "博主邮件语言" setting. Subjects left at their defaults are translated; a subject the site has changed is used in every language, with `{action}` translated.
 
 ---
 
