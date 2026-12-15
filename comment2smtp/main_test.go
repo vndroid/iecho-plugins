@@ -124,7 +124,7 @@ func TestOwnerAndGuestDeliveryMIMEAndReceipts(t *testing.T) {
 	if err != nil || from.Name != "评论提醒" || from.Address != "sender@example.com" || subject != "[Test Site]:《Hello <World>》有新的评论" {
 		t.Fatalf("headers: %v %s %v", from, subject, err)
 	}
-	for _, want := range []string{"First &lt;b&gt;comment&lt;/b&gt;<br>", "Hello &lt;World&gt;", "Guest &lt;i&gt;", "2023-11-15 06:13:20", "/admin/manage/comments/"} {
+	for _, want := range []string{"First &lt;b&gt;comment&lt;/b&gt;<br>", "Hello &lt;World&gt;", "Guest &lt;i&gt;", "2023-11-15 06:13:20 (UTC+08:00)", "/admin/manage/comments/"} {
 		if !strings.Contains(content["text/html"], want) {
 			t.Errorf("missing %q", want)
 		}

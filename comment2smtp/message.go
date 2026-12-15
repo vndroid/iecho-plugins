@@ -17,6 +17,8 @@ var templates embed.FS
 var (
 	field    = regexp.MustCompile(`\{(\w+)\}`)
 	statuses = map[string]string{"approved": "通过", "waiting": "待审", "spam": "垃圾"}
+	// timeLayout is {time}: the site's local time with its UTC offset, such as 2026-12-15 21:32:53 (UTC+08:00).
+	timeLayout = "2006-01-02 15:04:05 (UTC-07:00)"
 	// actions is {action} in a subject: what happened, by the kind of email.
 	actions = map[string]string{"owner": "新评论", "guest": "回复", "edited": "修改"}
 )
@@ -66,14 +68,14 @@ func message(ctx context.Context, s *settings, e *event, d delivery) (string, st
 		"mail":        escapeMail(c.Mail),
 		"permaLink":   escapeURL(c.Permalink),
 		"currentYear": strconv.Itoa(time.Now().In(zone).Year()),
-		"time":        time.Unix(c.CreatedAt, 0).In(zone).Format("2006-01-02 15:04:05"),
+		"time":        time.Unix(c.CreatedAt, 0).In(zone).Format(timeLayout),
 	}
 	name, subject := "owner.html", s.TitleOwner
 	switch d.Kind {
 	case "edited":
 		// Who edited it stays out: an account's name may be the one it signs in with.
 		name, subject = "edited.html", s.TitleGuest
-		values["time"] = time.Now().In(zone).Format("2006-01-02 15:04:05")
+		values["time"] = time.Now().In(zone).Format(timeLayout)
 		values["previous"] = escapeText(e.Previous.Body)
 		values["current"] = escapeText(c.Body)
 		values["yiyanBody"] = ""
