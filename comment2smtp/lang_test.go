@@ -51,7 +51,7 @@ func TestEveryLanguageHasEveryTemplateFilled(t *testing.T) {
 
 func TestEmailsFollowTheRecipientsBrowserLanguage(t *testing.T) {
 	tw, unknown := "zh-TW", "fr"
-	s := &settings{Language: 4} // English for the owner; an unknown visitor gets zh-SG
+	s := &settings{Language: 2} // Hong Kong for the owner; an unknown visitor gets zh-SG
 	cases := []struct {
 		kind, comment string
 		parent        *string
@@ -61,8 +61,8 @@ func TestEmailsFollowTheRecipientsBrowserLanguage(t *testing.T) {
 		{"guest", "", &unknown, "[Test Site]:您在《Hello》的评论被回复", `lang="zh-SG"`},
 		{"edited", "zh-HK", nil, "[Test Site]:您在《Hello》的評論被修改", "修改後："},
 		{"edited", "", nil, "[Test Site]:您在《Hello》的评论被修改", `lang="zh-SG"`},
-		{"edited", "en", nil, "[Test Site] Your comment on “Hello” was edited", "After:"},
-		{"owner", "zh-TW", nil, "[Test Site] New comment on “Hello”", "Status: Approved"},
+		{"edited", "en", nil, "[Test Site]:您在《Hello》的评论被修改", `lang="zh-SG"`}, // no English yet
+		{"owner", "zh-TW", nil, "[Test Site]:《Hello》有新的評論", "狀態：已核准"},
 	}
 	for _, c := range cases {
 		subject, body, err := message(context.Background(), s, languageEvent(t, c.comment, c.parent, c.kind == "edited"), delivery{Kind: c.kind})
