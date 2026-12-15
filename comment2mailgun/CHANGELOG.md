@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+* (Improvement) Clearing "博主接收邮件标题" or "访客接收邮件标题", or leaving only spaces in it, now uses the default subject in the email's language; before, spaces alone sent an email with an empty subject. The settings' help says so;
+* (Improvement) The two subject settings show their default subject as a grey hint while empty. Needs the iEcho version after 2.3.0, which accepts the `placeholder` key in settings; older versions refuse the plugin;
+* (Added) The settings page, the checks on saving, the test result and the setup banner follow the admin console's language: Simplified Chinese, Singapore Simplified Chinese, or Hong Kong or Taiwan Traditional Chinese, with the translations in `locales/`. Needs the iEcho version after 2.3.0, which reads translated settings and tells hooks the console's language; older versions show Simplified Chinese;
+* (Improvement) Email wording follows each region's usage, as the iEcho admin console does: Hong Kong emails call an approved comment "已通過", Taiwan buttons read "檢視", and Singapore says "资讯";
+
 ## v1.1.0 - *2026-12-15*
 
 * (Added) A new setting, "评论被修改时，发邮件通知评论者" (off by default), emails a commenter the text before and after when an approved comment's text is edited in the admin console or over XML-RPC; edits to only the name, email, URL or date, and edits by the commenter themselves, send nothing, and the email does not name who edited it. It uses the visitor subject, "访客接收邮件标题". Needs iEcho 2.3.0 or later;

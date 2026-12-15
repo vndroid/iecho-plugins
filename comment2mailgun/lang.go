@@ -33,7 +33,7 @@ var vocabulary = map[string]words{
 	},
 	"zh-HK": {
 		actions:  map[string]string{"owner": "新評論", "guest": "回覆", "edited": "修改"},
-		statuses: map[string]string{"approved": "已核准", "waiting": "待審核", "spam": "垃圾"},
+		statuses: map[string]string{"approved": "已通過", "waiting": "待審核", "spam": "垃圾"},
 		owner:    "[{site}]:《{title}》有新的評論", guest: "[{site}]:您在《{title}》的評論被{action}",
 		before: "修改前：", after: "修改後：",
 	},

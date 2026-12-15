@@ -474,3 +474,36 @@ func TestActionNamesWhatHappenedInEverySubject(t *testing.T) {
 		t.Fatalf("guest subject %q", got)
 	}
 }
+
+func TestHooksSpeakTheAdminConsolesLanguage(t *testing.T) {
+	_, handler := setup(t, map[string]any{"key": ""})
+	for locale, want := range map[string]string{
+		`"locale":"zh-TW",`: "Comment2MailGun 尚未設定 MailGun 金鑰、網域和寄件者，留言通知不會寄送",
+		`"locale":"zh-HK",`: "Comment2MailGun 尚未配置 MailGun 密鑰、網域和寄件人，評論提醒不會發送",
+		`"locale":"en",`:    "Comment2MailGun 尚未配置 MailGun 密钥、域名和发件人，评论提醒不会发送",
+		``:                  "Comment2MailGun 尚未配置 MailGun 密钥、域名和发件人，评论提醒不会发送",
+	} {
+		if _, body := do(handler, "POST", "/hooks/admin_banner", "{"+strings.TrimSuffix(locale, ",")+"}"); !strings.Contains(body, want) {
+			t.Fatalf("banner %s: %s", locale, body)
+		}
+	}
+	validate := func(locale string) string {
+		_, body := do(handler, "POST", "/hooks/validate_settings",
+			`{`+locale+`"settings":{"key":"k","domain":"mg.example.com","from_address":"bad","owner_mail":"","region":0}}`)
+		return body
+	}
+	for locale, want := range map[string]string{
+		`"locale":"zh-SG",`: "请填写正确的发件人电邮",
+		`"locale":"zh-HK",`: "請填寫正確的寄件人電郵地址",
+		`"locale":"zh-TW",`: "請填寫正確的寄件者電子郵件",
+		``:                  "请填写正确的发件人邮箱",
+	} {
+		if got := validate(locale); !strings.Contains(got, want) {
+			t.Fatalf("validate %s: %s", locale, got)
+		}
+	}
+	_, body := do(handler, "POST", "/hooks/test_settings", `{"locale":"zh-TW","settings":{"key":"","domain":"","from_address":"","owner_mail":"","region":0}}`)
+	if !strings.Contains(body, "請先填寫 MailGun 金鑰") {
+		t.Fatalf("test_settings: %s", body)
+	}
+}

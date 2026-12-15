@@ -53,13 +53,14 @@ var (
 	plain   = regexp.MustCompile(`^[^@\s<>()",;:\\\[\]]+@[^@\s<>()",;:\\\[\]]+\.[^@\s<>()",;:\\\[\]]+$`)
 )
 
-// read decodes settings, with pasted whitespace removed: a stray space or newline breaks the key.
+// read decodes settings, with pasted whitespace removed: a stray space or newline breaks the
+// key, and a subject of only spaces is an empty one, which means the default.
 func read(raw json.RawMessage) (*settings, error) {
 	var s settings
 	if err := json.Unmarshal(raw, &s); err != nil {
 		return nil, err
 	}
-	for _, field := range []*string{&s.Key, &s.Domain, &s.FromAddress, &s.OwnerMail, &s.SenderName} {
+	for _, field := range []*string{&s.Key, &s.Domain, &s.FromAddress, &s.OwnerMail, &s.SenderName, &s.TitleOwner, &s.TitleGuest} {
 		*field = strings.TrimSpace(*field)
 	}
 	return &s, nil
@@ -88,19 +89,19 @@ func (s *settings) configured() bool {
 
 // check is the original form's rules: formats only, saving never contacts MailGun. A wrong
 // key shows up when the first email fails.
-func check(s *settings) string {
+func check(s *settings, t adminText) string {
 	for _, field := range []struct{ value, label string }{
-		{s.FromAddress, "发件人邮箱"}, {s.OwnerMail, "收件人邮箱"},
+		{s.FromAddress, t.fromAddress}, {s.OwnerMail, t.ownerMail},
 	} {
 		if field.value != "" && !validMail(field.value) {
-			return "请填写正确的" + field.label
+			return t.valid + field.label
 		}
 	}
 	if s.Domain != "" && !domain.MatchString(s.Domain) {
-		return "请填写正确的邮件域名，例如 mg.example.com"
+		return t.domain
 	}
 	if s.Key != "" && (s.Domain == "" || s.FromAddress == "") {
-		return "填写密钥后，还需要填写 MailGun 域名和发件人邮箱"
+		return t.keyNeeds
 	}
 	return ""
 }
@@ -116,7 +117,7 @@ func validateSettings(ctx context.Context, payload json.RawMessage) (any, error)
 	if err != nil {
 		return nil, err
 	}
-	if message := check(s); message != "" {
+	if message := check(s, hookText(payload)); message != "" {
 		return map[string]string{"error": message}, nil
 	}
 	return nil, nil
@@ -136,12 +137,13 @@ func testSettings(ctx context.Context, payload json.RawMessage) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	t := hookText(payload)
 	result := func(kind, text string) map[string]string { return map[string]string{"type": kind, "text": text} }
-	if message := check(s); message != "" {
+	if message := check(s, t); message != "" {
 		return result("error", message), nil
 	}
 	if !s.configured() {
-		return result("error", "请先填写 MailGun 密钥、域名和发件人邮箱"), nil
+		return result("error", t.needSettings), nil
 	}
 	to := s.OwnerMail
 	if to == "" {
@@ -156,15 +158,18 @@ func testSettings(ctx context.Context, payload json.RawMessage) (any, error) {
 		"text":       {"MailGun 测试模式下发送，不会投递。"},
 		"o:testmode": {"yes"},
 	})
+	var lost *unreachable
 	switch {
+	case errors.As(err, &lost):
+		return result("error", t.testFailed+t.unreachable+lost.err.Error()), nil
 	case err != nil:
-		return result("error", "测试失败，"+err.Error()), nil
+		return result("error", t.testFailed+err.Error()), nil
 	case status >= 200 && status < 300:
-		return result("success", "MailGun 测试通过：密钥、域名和账户区域可用（测试模式，未投递）"), nil
+		return result("success", t.passed), nil
 	case refused(status):
-		return result("error", fmt.Sprintf("MailGun 拒绝了测试邮件（HTTP %d）：%s，请检查密钥、域名和账户区域", status, text)), nil
+		return result("error", fmt.Sprintf(t.refused, status, text)), nil
 	default:
-		return result("error", fmt.Sprintf("MailGun 暂时不可用（HTTP %d）：%s", status, text)), nil
+		return result("error", fmt.Sprintf(t.unavailable, status, text)), nil
 	}
 }
 
@@ -173,11 +178,8 @@ func adminBanner(ctx context.Context, payload json.RawMessage) (any, error) {
 	if current.Load().configured() {
 		return nil, nil
 	}
-	return map[string]string{
-		"type":   "warning",
-		"text":   "Comment2MailGun 尚未配置 MailGun 密钥、域名和发件人，评论提醒不会发送",
-		"action": "前往设置",
-	}, nil
+	t := hookText(payload)
+	return map[string]string{"type": "warning", "text": t.banner, "action": t.bannerAction}, nil
 }
 
 // event is comment_submitted, comment_status_changed or comment_edited as the backend sends it (docs/PLUGINS.md in the iEcho repository).

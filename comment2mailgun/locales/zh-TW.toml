@@ -1,1 +1,82 @@
 description = "郵件通知外掛，透過 MailGun 寄送留言與回覆通知"
+
+[settings.key]
+label = "MailGun API 金鑰"
+help = "在 [MailGun](https://mailgun.com/) 申請的金鑰，可在[個人頁面](https://app.mailgun.com/app/account/security/api_keys)查看；帳號金鑰或該網域的寄信金鑰皆可。"
+
+[settings.region]
+label = "帳號區域"
+choices = ["美國區", "歐洲區"]
+help = "MailGun 帳號所在區域：美國區使用 `api.mailgun.net`（原版預設），歐洲區使用 `api.eu.mailgun.net`。"
+
+[settings.domain]
+label = "MailGun 網域"
+help = "寄信使用的郵件網域，例如 mg.example.com。"
+
+[settings.from_address]
+label = "寄件者電子郵件"
+help = "例如 no-reply@mg.example.com。"
+
+[settings.sender_name]
+label = "寄件者顯示名稱"
+
+[settings.owner_mail]
+label = "收件者電子郵件"
+help = "部落客接收通知的電子郵件，留空則使用文章作者帳號的電子郵件。"
+
+[settings.notify_owner]
+label = "有留言及回覆時，寄送電子郵件通知部落客"
+labels = ["關閉", "開啟"]
+
+[settings.notify_guest]
+label = "留言被回覆時，寄送電子郵件通知留言者"
+labels = ["關閉", "開啟"]
+
+[settings.notify_edited]
+label = "留言被修改時，寄送電子郵件通知留言者"
+labels = ["關閉", "開啟"]
+help = "後台或 XML-RPC 修改了留言內文時，將修改前後的內容寄給留言者；只改暱稱、電子郵件、網址或時間不會寄送。只針對已核准的留言，留言者自己修改時不會寄送。"
+
+[settings.notify_self]
+label = "自己回覆自己的留言時也寄送通知"
+labels = ["關閉", "開啟"]
+help = "同時適用於部落客和訪客。"
+
+[settings.owner_approved]
+label = "通知部落客：已核准的留言"
+labels = ["不通知", "通知"]
+
+[settings.owner_waiting]
+label = "通知部落客：待審核的留言"
+labels = ["不通知", "通知"]
+
+[settings.owner_spam]
+label = "通知部落客：垃圾留言"
+labels = ["不通知", "通知"]
+help = "以上三項只適用於部落客；訪客只會收到已核准留言的回覆通知。"
+
+[settings.language]
+label = "部落客郵件語言"
+help = "部落客通知使用這裡的語言。訪客收到的回覆通知和修改通知依其留言時的瀏覽器語言寄送（需要 iEcho 2.3.0 以上）；語言不受支援（包括英文）或無法得知時，一律使用新加坡簡體中文。"
+
+[settings.title_owner]
+label = "部落客接收郵件標題"
+placeholder = "[{site}]:《{title}》有新的留言"
+help = "保持預設值或留空時，依郵件語言使用對應的預設標題；改成其他文字後，各語言都使用這段文字。可用變數：`{site}` 網站名稱，`{title}` 文章標題，`{action}` 在這裡是「新留言」（依郵件語言翻譯）。"
+
+[settings.title_guest]
+label = "訪客接收郵件標題"
+placeholder = "[{site}]:您在《{title}》的留言被{action}"
+help = "同時用於回覆通知和留言修改通知。保持預設值或留空時，依郵件語言使用對應的預設標題；改成其他文字後，各語言都使用這段文字。可用變數：`{site}` 網站名稱，`{title}` 文章標題，`{action}` 在回覆通知中是「回覆」，在修改通知中是「修改」（依郵件語言翻譯）。"
+
+[settings.guest_interval]
+label = "同一電子郵件通知間隔（秒）"
+help = "同一電子郵件在這段時間內最多收到一封回覆通知（修改通知另計一封），0 表示不限。訪客的電子郵件未經驗證，這能防止有人冒用電子郵件藉本站大量寄信。"
+
+[settings.site_hourly]
+label = "全站每小時寄信上限"
+help = "包含部落客通知與訪客通知，0 表示不限。"
+
+[settings.source_hourly]
+label = "單一來源每小時訪客通知上限"
+help = "同一 IP（已登入使用者依帳號計）每小時最多觸發幾封訪客回覆通知，0 表示不限。"

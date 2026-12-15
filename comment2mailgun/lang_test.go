@@ -66,7 +66,7 @@ func TestEmailsFollowTheRecipientsBrowserLanguage(t *testing.T) {
 		{"edited", "zh-HK", nil, "[Test Site]:您在《Hello》的評論被修改", "修改後："},
 		{"edited", "", nil, "[Test Site]:您在《Hello》的评论被修改", `lang="zh-SG"`},
 		{"edited", "en", nil, "[Test Site]:您在《Hello》的评论被修改", `lang="zh-SG"`}, // no English yet
-		{"owner", "zh-TW", nil, "[Test Site]:《Hello》有新的評論", "狀態：已核准"},
+		{"owner", "zh-TW", nil, "[Test Site]:《Hello》有新的評論", "狀態：已通過"},
 	}
 	for _, c := range cases {
 		subject, body, err := message(context.Background(), s, languageEvent(t, c.comment, c.parent, c.kind == "edited"), delivery{Kind: c.kind})
@@ -85,6 +85,20 @@ func TestASitesOwnSubjectIsKeptInEveryLanguage(t *testing.T) {
 	s := &settings{TitleGuest: "{site}: {action}!"}
 	if subject, _, _ := message(context.Background(), s, e, delivery{Kind: "guest"}); subject != "Test Site: 回覆!" {
 		t.Fatalf("own subject %q", subject)
+	}
+	// A cleared setting, spaces included, means the default.
+	for _, cleared := range []string{"", "  \n "} {
+		raw, _ := json.Marshal(map[string]string{"title_owner": cleared, "title_guest": cleared})
+		got, err := read(raw)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if subject, _, _ := message(context.Background(), got, e, delivery{Kind: "guest"}); subject != "[Test Site]:您在《Hello》的留言被回覆" {
+			t.Fatalf("cleared guest %q: %q", cleared, subject)
+		}
+		if subject, _, _ := message(context.Background(), got, e, delivery{Kind: "owner"}); subject != "[Test Site]:《Hello》有新的评论" {
+			t.Fatalf("cleared owner %q: %q", cleared, subject)
+		}
 	}
 	// The default before {action} existed is a default too, not the site's own text.
 	s.TitleGuest = "[{site}]:您在《{title}》的评论有了回复"

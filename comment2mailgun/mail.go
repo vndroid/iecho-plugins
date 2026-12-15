@@ -167,6 +167,13 @@ func send(ctx context.Context, s *settings, e *event, d delivery) error {
 	}
 }
 
+// unreachable is a request that never reached MailGun; a test in the admin console names it
+// in the console's language.
+type unreachable struct{ err error }
+
+func (u *unreachable) Error() string { return "无法连接 MailGun：" + u.err.Error() }
+func (u *unreachable) Unwrap() error { return u.err }
+
 // refused is an answer a retry cannot change: a wrong key, domain or region, or a bad message.
 func refused(status int) bool {
 	return status == 400 || status == 401 || status == 403 || status == 404
@@ -186,7 +193,7 @@ func post(ctx context.Context, s *settings, form url.Values) (int, string, error
 	req.Header.Set("User-Agent", "iEcho Comment2MailGun")
 	resp, err := client.Do(req)
 	if err != nil {
-		return 0, "", fmt.Errorf("无法连接 MailGun：%w", err)
+		return 0, "", &unreachable{err}
 	}
 	defer resp.Body.Close()
 	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 65536))
