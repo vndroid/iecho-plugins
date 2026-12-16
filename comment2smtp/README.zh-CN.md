@@ -2,7 +2,7 @@
 
 通过标准 SMTP 协议发送新评论与回复邮件通知，无需依赖第三方云端邮件服务商。
 
-- **插件 ID**：`comment2smtp`（版本 0.2.0）
+- **插件 ID**：`comment2smtp`（版本 0.2.1）
 - **作者**：[Pain](https://github.com/vndroid)
 - **适用版本**：iEcho 2.3.0 及以上
 
@@ -36,5 +36,5 @@
 ./build.sh comment2smtp
 
 # 安装到插件容器中
-docker compose exec -T plugins iecho-plugin install < dist/comment2smtp-0.2.0-linux-amd64.tar.gz
+docker compose exec -T plugins iecho-plugin install < dist/comment2smtp-0.2.1-linux-amd64.tar.gz
 ```

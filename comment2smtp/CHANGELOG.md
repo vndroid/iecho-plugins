@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.2.1 - *2026-12-15*
 
 * (Improvement) Email wording follows each region's usage, as the iEcho admin console does: Hong Kong emails call an approved comment "已通過", Taiwan buttons read "檢視", and Singapore says "资讯";
 
