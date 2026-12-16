@@ -2,7 +2,7 @@
 
 通過 Mailgun API 發送電郵通知：通知作者有新評論，並在評論者的發言收到回覆時提醒他們。
 
-- **插件 ID**：`comment2mailgun`（版本 1.1.0）
+- **插件 ID**：`comment2mailgun`（版本 1.2.0）
 - **作者**：[Pain](https://github.com/vndroid)
 - **上游**：<https://github.com/vndroid/Comment2MailGun>
 
@@ -32,7 +32,7 @@
 
 在**控制台 → 插件 → Comment2MailGun** 下配置：
 - **測試配置**：通過在 Mailgun 測試模式（`o:testmode`）觸發測試訊息來驗證 API 憑據，驗證區域路由（`api.mailgun.net` 與 `api.eu.mailgun.net`），而不發送計費電郵。
-- **後台語言**：設定頁、儲存時的檢查、測試結果和未設定橫幅按後台語言顯示簡體中文、新加坡簡體中文、香港繁體中文或台灣繁體中文（譯文在 `locales/`；需要 2.3.0 之後的 iEcho 版本，舊版顯示簡體中文）。
+- **後台語言**：設定頁、儲存時的檢查、測試結果和未設定橫幅按後台語言顯示簡體中文、新加坡簡體中文、香港繁體中文或台灣繁體中文（譯文在 `locales/`；需要 iEcho 2.4.0 或以上）。
 - **標題變量**：電郵標題支援 `{site}`、`{title}` 和 `{action}`。訪客電郵標題同時用於回覆提醒和修改提醒，`{action}` 分別為「回复」「修改」；博主電郵標題中 `{action}` 為「新评论」。評論者暱稱會被安全轉義。包含可選的一言（Hitokoto）集成（5 秒超時）。
 - **電郵語言**：範本提供簡體中文、新加坡簡體中文、香港繁體中文和台灣繁體中文（`templates/<語言>/`）。回覆提醒和修改提醒按收件人留言時的瀏覽器語言發送（需要 iEcho 2.3.0 或以上）；語言不受支援（目前包括英文）或無法得知時一律使用新加坡簡體中文。博主提醒使用「博主邮件语言」設定。保持預設值的電郵標題會按語言翻譯；改過的標題各語言共用，其中的 `{action}` 按語言翻譯。
 
@@ -45,5 +45,5 @@
 ./build.sh comment2mailgun
 
 # 安裝到正在運行的插件容器
-docker compose exec -T plugins iecho-plugin install < dist/comment2mailgun-1.1.0-linux-amd64.tar.gz
+docker compose exec -T plugins iecho-plugin install < dist/comment2mailgun-1.2.0-linux-amd64.tar.gz
 ```

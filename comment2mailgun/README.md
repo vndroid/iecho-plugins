@@ -2,7 +2,7 @@
 
 Dispatches email notifications via the Mailgun API: notifies authors of incoming comments and alerts commenters when their remarks receive replies.
 
-- **Plugin ID**: `comment2mailgun` (Version 1.1.0)
+- **Plugin ID**: `comment2mailgun` (Version 1.2.0)
 - **Author**: [Pain](https://github.com/vndroid)
 - **Upstream**: <https://github.com/vndroid/Comment2MailGun>
 
@@ -32,7 +32,7 @@ Enforces persistent throttling calculated over rolling 24-hour delivery windows:
 
 Configure under **Console → Plugins → Comment2MailGun**:
 - **Test Configuration**: Verifies API credentials by triggering a test message in Mailgun test mode (`o:testmode`), validating regional routing (`api.mailgun.net` vs `api.eu.mailgun.net`) without sending billable emails.
-- **Admin Languages**: The settings page, the checks on saving, the test result and the setup banner follow the admin console's language: Simplified Chinese, Singapore Simplified Chinese, or Hong Kong or Taiwan Traditional Chinese (translations in `locales/`; needs the iEcho version after 2.3.0, older ones show Simplified Chinese).
+- **Admin Languages**: The settings page, the checks on saving, the test result and the setup banner follow the admin console's language: Simplified Chinese, Singapore Simplified Chinese, or Hong Kong or Taiwan Traditional Chinese (translations in `locales/`; needs iEcho 2.4.0+).
 - **Subject Variables**: Subjects take `{site}`, `{title}` and `{action}`. The visitor subject serves both reply and edit notices, with `{action}` as 回复 or 修改; in the owner subject `{action}` is 新评论. Commenter nicknames are safely escaped. Includes optional Hitokoto quote integration (5s timeout).
 - **Email Languages**: Templates come in Simplified Chinese, Singapore Simplified Chinese, Hong Kong and Taiwan Traditional Chinese (`templates/<language>/`). Reply and edit notices go out in the browser language the recipient wrote their comment in (iEcho 2.3.0+); when that language is unsupported (English included, for now) or unknown, they use Singapore Simplified Chinese. The owner's notice uses the "博主邮件语言" setting. Subjects left at their defaults are translated; a subject the site has changed is used in every language, with `{action}` translated.
 
@@ -45,5 +45,5 @@ Configure under **Console → Plugins → Comment2MailGun**:
 ./build.sh comment2mailgun
 
 # Install into running plugins container
-docker compose exec -T plugins iecho-plugin install < dist/comment2mailgun-1.1.0-linux-amd64.tar.gz
+docker compose exec -T plugins iecho-plugin install < dist/comment2mailgun-1.2.0-linux-amd64.tar.gz
 ```
