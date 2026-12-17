@@ -1,12 +1,12 @@
 # Comment2Telegram (docs/PLUGINS.md in the iEcho repository): each new comment as a Telegram message, through a bot.
 id = "comment2telegram"
 name = "Comment2Telegram"
-version = "1.1.0"
+version = "1.2.0"
 author = "Pain"
 description = "消息通知插件，用 Telegram 机器人推送新评论"
 homepage = "https://github.com/vndroid"
 api = 1
-requires = ">=2.3.0"
+requires = ">=2.4.0"
 command = "comment2telegram"
 hooks = ["admin_banner", "validate_settings", "test_settings"]
 events = ["comment_submitted", "comment_status_changed", "comment_edited"]

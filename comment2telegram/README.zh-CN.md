@@ -45,5 +45,5 @@
 ./build.sh comment2telegram
 
 # 安装到插件容器中
-docker compose exec -T plugins iecho-plugin install < dist/comment2telegram-1.1.0-linux-amd64.tar.gz
+docker compose exec -T plugins iecho-plugin install < dist/comment2telegram-1.2.0-linux-amd64.tar.gz
 ```
