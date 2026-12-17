@@ -1,1 +1,45 @@
 description = "訊息通知外掛，透過 Telegram 機器人推送新留言"
+
+[settings.bot_token]
+label = "機器人 Token"
+help = "向 [@BotFather](https://t.me/BotFather) 建立機器人後取得，格式如 `123456789:AAH…`。"
+
+[settings.chat_id]
+help = "接收訊息的聊天：個人 ID、群組 ID（超級群組以 `-100` 開頭），或公開頻道的 `@使用者名稱`。私人聊天要先傳一則訊息給機器人；群組和頻道要先把機器人加進去，頻道還要設為管理員。"
+
+[settings.thread_id]
+label = "主題 ID"
+help = "已開啟主題的群組中，訊息要傳到哪個主題；0 表示傳到預設位置。"
+
+[settings.notify_approved]
+label = "推送：已核准的留言"
+
+[settings.notify_waiting]
+label = "推送：待審核的留言"
+
+[settings.notify_spam]
+label = "推送：垃圾留言"
+
+[settings.notify_self]
+label = "推送部落客自己的留言"
+help = "以文章作者帳號登入後發表的留言和回覆。"
+
+[settings.notify_status]
+label = "推送：留言狀態變更"
+help = "留言在已核准、待審核、垃圾之間切換時推送，例如待審核的留言在後台獲得核准；適合多人管理留言的網站。"
+
+[settings.notify_edited]
+label = "推送：留言內文被修改"
+help = "留言內文在後台或透過 XML-RPC 被修改時，推送修改者及修改前後的內容；只改暱稱、電子郵件、網址或時間不推送。"
+
+[settings.silent]
+label = "靜音推送"
+labels = ["關閉", "開啟"]
+help = "開啟後訊息照常送達，但收到時不會響鈴。"
+
+[settings.api_base]
+label = "API 網址"
+help = "Telegram Bot API 的網址；使用自架的 Bot API 伺服器或反向代理時，改為它的網址。"
+
+[settings.proxy]
+help = "連線 Telegram 時使用的代理，例如 `socks5://127.0.0.1:1080`、`http://proxy.example.com:8080`；留空則直接連線。"

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+* (Added) The settings page follows the admin console's language: Singapore Simplified Chinese, or Hong Kong or Taiwan Traditional Chinese, with the translations in `locales/`. Needs iEcho 2.4.0 or later;
+
 ## v1.1.0 - *2026-12-15*
 
 * (Added) Two new settings, both off by default: "推送：评论状态变化" (push: comment status changes) pushes a comment moved between approved, pending and spam, with its old and new status; "推送：评论正文被修改" (push: comment text edited) pushes who edited a comment's text, with the text before and after. They do not depend on the status switches for new comments. Needs iEcho 2.3.0 or later;

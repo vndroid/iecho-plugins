@@ -1,1 +1,9 @@
 description = "消息通知插件，用 Telegram 机器人推送新评论"
+
+# Only what Singapore says differently; the rest falls back to plugin.toml.
+
+[settings.notify_self]
+help = "以文章作者账户登入发表的评论和回复。"
+
+[settings.notify_edited]
+help = "评论正文在后台或通过 XML-RPC 被修改时推送修改者及修改前后的内容；只改昵称、电邮、网址或时间不推送。"

@@ -1,1 +1,45 @@
 description = "訊息通知插件，透過 Telegram 機械人推送新評論"
+
+[settings.bot_token]
+label = "機械人 Token"
+help = "向 [@BotFather](https://t.me/BotFather) 建立機械人後取得，格式如 `123456789:AAH…`。"
+
+[settings.chat_id]
+help = "接收訊息的聊天：個人 ID、群組 ID（超級群組以 `-100` 開頭），或公開頻道的 `@用户名`。私人聊天要先向機械人發送一則訊息；群組和頻道要先把機械人加進去，頻道裏還要設為管理員。"
+
+[settings.thread_id]
+label = "話題 ID"
+help = "已開啓話題的群組中，訊息發到哪個話題；0 表示發到預設位置。"
+
+[settings.notify_approved]
+label = "推送：已通過的評論"
+
+[settings.notify_waiting]
+label = "推送：待審核的評論"
+
+[settings.notify_spam]
+label = "推送：垃圾評論"
+
+[settings.notify_self]
+label = "推送博主自己的評論"
+help = "以文章作者帳户登入後發表的評論和回覆。"
+
+[settings.notify_status]
+label = "推送：評論狀態變化"
+help = "評論在已通過、待審核、垃圾之間切換時推送，例如待審核的評論在後台獲得通過；適合多人管理評論的網站。"
+
+[settings.notify_edited]
+label = "推送：評論正文被修改"
+help = "評論正文在後台或透過 XML-RPC 被修改時，推送修改者及修改前後的內容；只改暱稱、電郵、網址或時間不會推送。"
+
+[settings.silent]
+label = "靜音推送"
+labels = ["關閉", "開啓"]
+help = "開啓後訊息照常送達，但收到時不會響鈴。"
+
+[settings.api_base]
+label = "API 地址"
+help = "Telegram Bot API 的地址；使用自建的 Bot API 伺服器或反向代理時，改為它的地址。"
+
+[settings.proxy]
+help = "連接 Telegram 時使用的代理，例如 `socks5://127.0.0.1:1080`、`http://proxy.example.com:8080`；留空則直接連接。"
