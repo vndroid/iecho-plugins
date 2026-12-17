@@ -1,1 +1,4 @@
 description = "範例外掛，在後台頂端列顯示一句話，可作為開發範本"
+
+[settings.word]
+label = "說點什麼"

@@ -1,1 +1,4 @@
 description = "示範插件，在後台頂欄顯示一句話，可用作開發範本"
+
+[settings.word]
+label = "説點甚麼"

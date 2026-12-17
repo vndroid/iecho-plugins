@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+* (Added) The settings page follows the admin console's language: Singapore Simplified Chinese, or Hong Kong or Taiwan Traditional Chinese, with the translations in `locales/`. Needs iEcho 2.4.0 or later;
+
 ## v1.0.3 - *2026-12-10*
 
 * (Note) Now released from the iecho-plugins repository and built with Go 1.27; the build and install paths in the README follow the new layout;
