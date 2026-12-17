@@ -27,5 +27,5 @@ See `docs/PLUGINS.md` in the iEcho repository for IPC protocols, SDK APIs, and p
 ./build.sh helloworld
 
 # Install into running plugins container
-docker compose exec -T plugins iecho-plugin install < dist/helloworld-1.0.3-linux-amd64.tar.gz
+docker compose exec -T plugins iecho-plugin install < dist/helloworld-1.1.0-linux-amd64.tar.gz
 ```

@@ -27,5 +27,5 @@ IPC 協定、SDK API 與封裝慣例見 iEcho 儲存庫的 `docs/PLUGINS.zh-TW.m
 ./build.sh helloworld
 
 # 安裝到正在執行的外掛容器
-docker compose exec -T plugins iecho-plugin install < dist/helloworld-1.0.3-linux-amd64.tar.gz
+docker compose exec -T plugins iecho-plugin install < dist/helloworld-1.1.0-linux-amd64.tar.gz
 ```

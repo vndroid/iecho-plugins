@@ -27,5 +27,5 @@ HelloWorld 是開發獨立 iEcho 插件的規範起步模板：
 ./build.sh helloworld
 
 # 安裝到正在運行的插件容器
-docker compose exec -T plugins iecho-plugin install < dist/helloworld-1.0.3-linux-amd64.tar.gz
+docker compose exec -T plugins iecho-plugin install < dist/helloworld-1.1.0-linux-amd64.tar.gz
 ```

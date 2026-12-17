@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.1.0 - *2026-12-17*
 
 * (Added) The settings page follows the admin console's language: Singapore Simplified Chinese, or Hong Kong or Taiwan Traditional Chinese, with the translations in `locales/`. Needs iEcho 2.4.0 or later;
 

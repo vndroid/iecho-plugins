@@ -2,12 +2,12 @@
 # program it names; unpacked into the plugin directory, it appears under 控制台 → 插件.
 id = "helloworld"
 name = "HelloWorld"
-version = "1.0.3"
+version = "1.1.0"
 author = "Pain"
 description = "示例插件，在后台顶栏显示一句话，可作开发模板"
 homepage = "https://github.com/vndroid"
 api = 1
-requires = ">=1.2.14"
+requires = ">=2.4.0"
 command = "helloworld"
 hooks = ["admin_nav"]
 
