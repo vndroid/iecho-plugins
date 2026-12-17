@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+* (Fixed) In the Singapore admin console, the help of "单个来源每小时访客通知上限" still said "登录"; it now says "登入", as elsewhere;
+
 ## v1.2.0 - *2026-12-15*
 
 * (Improvement) Clearing "博主接收邮件标题" or "访客接收邮件标题", or leaving only spaces in it, now uses the default subject in the email's language; before, spaces alone sent an email with an empty subject. The settings' help says so;
