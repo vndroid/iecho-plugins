@@ -1,1 +1,93 @@
 description = "電郵通知插件，透過 SMTP 發送評論及回覆提示"
+
+[settings.host]
+label = "SMTP 伺服器"
+help = "只填寫主機名稱或 IP，例如 smtp.example.com；不含協定、連接埠或路徑。內部網絡的伺服器也需提供受信任且名稱相符的 TLS 憑證。"
+
+[settings.port]
+label = "SMTP 連接埠"
+help = "STARTTLS 通常使用 587；隱含式 TLS 通常使用 465。切換連接方式時請同時檢查連接埠。"
+
+[settings.security]
+label = "連接方式"
+choices = ["STARTTLS", "隱含式 TLS"]
+help = "兩種方式均要求 TLS 1.2 或以上，並驗證伺服器憑證；不會降級為明文連接。"
+
+[settings.authenticate]
+label = "SMTP 認證"
+labels = ["關閉", "開啓"]
+help = "預設開啓。只有伺服器明確允許無需認證的 TLS 中繼時才關閉；關閉不會清除已儲存的密碼。"
+
+[settings.username]
+label = "SMTP 用户名"
+help = "通常為完整電郵地址。支援 PLAIN 和 LOGIN 認證；無需認證的伺服器請關閉 SMTP 認證。"
+
+[settings.password]
+label = "SMTP 密碼或授權碼"
+help = "部分電郵服務需要專用授權碼。已儲存的值不會顯示；留空儲存時保留原值，不會刪除密碼首尾的空格。測試配置只檢查連接、TLS 和認證，不會實際發送電郵。"
+
+[settings.from_address]
+label = "寄件人電郵地址"
+help = "例如 no-reply@mg.example.com。"
+
+[settings.sender_name]
+label = "寄件人顯示名稱"
+
+[settings.owner_mail]
+label = "收件人電郵地址"
+help = "博主接收提醒的電郵地址，留空則使用文章作者帳户的電郵地址。"
+
+[settings.notify_owner]
+label = "有評論及回覆時，發電郵通知博主"
+labels = ["關閉", "開啓"]
+
+[settings.notify_guest]
+label = "評論被回覆時，發電郵通知評論者"
+labels = ["關閉", "開啓"]
+
+[settings.notify_edited]
+label = "評論被修改時，發電郵通知評論者"
+labels = ["關閉", "開啓"]
+help = "後台或 XML-RPC 修改了評論正文時，把修改前後的內容發給評論者；只改暱稱、電郵、網址或時間不會發送。只針對已通過的評論，評論者自己修改時不會發送。"
+
+[settings.notify_self]
+label = "自己回覆自己的評論時也發電郵通知"
+labels = ["關閉", "開啓"]
+help = "同時適用於博主和訪客。"
+
+[settings.owner_approved]
+label = "提醒博主：已通過的評論"
+labels = ["不提醒", "提醒"]
+
+[settings.owner_waiting]
+label = "提醒博主：待審核的評論"
+labels = ["不提醒", "提醒"]
+
+[settings.owner_spam]
+label = "提醒博主：垃圾評論"
+labels = ["不提醒", "提醒"]
+help = "以上三項只適用於博主；訪客只會收到已通過評論的回覆提醒。"
+
+[settings.language]
+label = "博主電郵語言"
+help = "博主提醒使用這裏的語言。訪客收到的回覆提醒和修改提醒按其留言時的瀏覽器語言發送（需要 iEcho 2.3.0 或以上）；語言不受支援（包括英文）或無法得知時，一律使用新加坡簡體中文。"
+
+[settings.title_owner]
+label = "博主接收電郵標題"
+help = "保持預設值時，按電郵語言使用對應譯文；改成其他文字後，各語言都用這段文字。可用變量：`{site}` 網站名稱，`{title}` 文章標題，`{action}` 在這裏是「新評論」（按電郵語言翻譯）。"
+
+[settings.title_guest]
+label = "訪客接收電郵標題"
+help = "同時用於回覆提醒和評論修改提醒。保持預設值時，按電郵語言使用對應譯文；改成其他文字後，各語言都用這段文字。可用變量：`{site}` 網站名稱，`{title}` 文章標題，`{action}` 在回覆提醒中是「回覆」，在修改提醒中是「修改」（按電郵語言翻譯）。"
+
+[settings.guest_interval]
+label = "同一電郵地址通知間隔（秒）"
+help = "同一電郵地址在這段時間內最多收到一封回覆通知（修改提醒另計一封），0 表示不限。訪客電郵地址未經驗證，這能防止有人冒用電郵地址借本站大量發信。"
+
+[settings.site_hourly]
+label = "全站每小時發信上限"
+help = "包括博主通知與訪客通知，0 表示不限。"
+
+[settings.source_hourly]
+label = "單一來源每小時訪客通知上限"
+help = "同一 IP（已登入用户按帳户計）每小時最多觸發多少封訪客回覆通知，0 表示不限。"

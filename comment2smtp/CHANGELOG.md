@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+* (Added) The settings page follows the admin console's language: Singapore Simplified Chinese, or Hong Kong or Taiwan Traditional Chinese, with the translations in `locales/`. Needs iEcho 2.4.0 or later;
+
 ## v0.2.1 - *2026-12-15*
 
 * (Improvement) Email wording follows each region's usage, as the iEcho admin console does: Hong Kong emails call an approved comment "已通過", Taiwan buttons read "檢視", and Singapore says "资讯";

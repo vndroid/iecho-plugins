@@ -1,1 +1,47 @@
 description = "电邮通知插件，用 SMTP 发送评论和回复提醒"
+
+# Only what Singapore says differently; the rest falls back to plugin.toml.
+
+[settings.username]
+help = "通常为完整电邮。支持 PLAIN 和 LOGIN 认证；无需认证的服务器请关闭 SMTP 认证。"
+
+[settings.password]
+help = "部分电邮服务需要专用授权码。已保存的值不会回显；留空保存时保留原值，不会删除密码首尾空格。测试配置只检查连接、TLS、认证，不实际发送邮件。"
+
+[settings.from_address]
+label = "发件人电邮"
+
+[settings.owner_mail]
+label = "收件人电邮"
+help = "博主接收提醒的电邮，留空则使用文章作者账户的电邮。"
+
+[settings.notify_owner]
+label = "有评论及回复时，发电邮通知博主"
+
+[settings.notify_guest]
+label = "评论被回复时，发电邮通知评论者"
+
+[settings.notify_edited]
+label = "评论被修改时，发电邮通知评论者"
+help = "后台或 XML-RPC 修改了评论正文时，把修改前后的内容发给评论者；只改昵称、电邮、网址或时间不发送。只针对已通过的评论，评论者自己修改时不发送。"
+
+[settings.notify_self]
+label = "自己回复自己的评论时也发电邮通知"
+
+[settings.language]
+label = "博主电邮语言"
+
+[settings.title_owner]
+label = "博主接收电邮标题"
+help = "保持默认值时，按电邮语言使用对应译文；改成其他文字后，各语言都用这段文字。可用变量：`{site}` 站点名称，`{title}` 文章标题，`{action}` 在这里是“新评论”（按电邮语言翻译）。"
+
+[settings.title_guest]
+label = "访客接收电邮标题"
+help = "同时用于回复提醒和评论修改提醒。保持默认值时，按电邮语言使用对应译文；改成其他文字后，各语言都用这段文字。可用变量：`{site}` 站点名称，`{title}` 文章标题，`{action}` 在回复提醒中是“回复”，在修改提醒中是“修改”（按电邮语言翻译）。"
+
+[settings.guest_interval]
+label = "同一电邮通知间隔（秒）"
+help = "同一电邮在该时间内最多收到一封回复通知（修改提醒另计一封），0 表示不限。访客电邮未经验证，这能防止有人冒用电邮借本站刷邮件。"
+
+[settings.source_hourly]
+help = "同一 IP（登入用户按账户）每小时最多触发多少封访客回复通知，0 表示不限。"
